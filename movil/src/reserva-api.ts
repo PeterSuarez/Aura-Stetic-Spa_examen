@@ -1,7 +1,7 @@
 // movil/src/reserva-api.ts
 const API_URL =
   process.env.EXPO_PUBLIC_API_URL ??
-  'https://aura-stetic-spa-55.onrender.com/api/reservas';
+  'https://aura-stetic-spa-examen.onrender.com/api/reservas';
 
 export type EstadoReserva =
   | 'pendiente'
@@ -17,6 +17,9 @@ export interface Reserva {
   fecha: string | null;
   hora: string | null;
   notas: string | null;
+  numeroComprobante: string | null;
+  banco: string | null;
+  fechaDeposito: string | null;
   estado: EstadoReserva;
 }
 
@@ -27,6 +30,9 @@ export interface NuevaReserva {
   fecha: string;
   hora: string;
   notas: string;
+  numeroComprobante: string;
+  banco: string;
+  fechaDeposito: string;
 }
 
 export async function listarReservas(): Promise<Reserva[]> {
@@ -39,7 +45,7 @@ export async function agregarReserva(datos: NuevaReserva): Promise<Reserva> {
   const res = await fetch(API_URL, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ ...datos, comprobante: 'pendiente' }),
+    body: JSON.stringify(datos),
   });
   if (!res.ok) {
     const err = await res.json().catch(() => ({}));

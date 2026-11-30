@@ -54,6 +54,7 @@
             <th scope="col">Tratamiento</th>
             <th scope="col">Fecha / hora</th>
             <th scope="col">Nota</th>
+            <th scope="col">Datos del depósito</th>
             <th scope="col">Estado</th>
             <th scope="col">Acciones</th>
           </tr>
@@ -77,6 +78,21 @@
                 }
               </td>
               <td>{{ cita.notas || '—' }}</td>
+              <td>
+                @if (cita.numeroComprobante || cita.banco || cita.fechaDeposito) {
+                  @if (cita.numeroComprobante) {
+                    <small class="d-block">Comprobante: {{ cita.numeroComprobante }}</small>
+                  }
+                  @if (cita.banco) {
+                    <small class="d-block">Banco: {{ cita.banco }}</small>
+                  }
+                  @if (cita.fechaDeposito) {
+                    <small class="d-block">Fecha: {{ cita.fechaDeposito }}</small>
+                  }
+                } @else {
+                  —
+                }
+              </td>
               <td>
                 <select
                   class="form-select form-select-sm"
@@ -102,7 +118,7 @@
             </tr>
           } @empty {
             <tr>
-              <td class="vacio text-center py-5" colspan="7">
+              <td class="vacio text-center py-5" colspan="8">
                 @if (citas().length) {
                   No hay citas con ese estado.
                 } @else {

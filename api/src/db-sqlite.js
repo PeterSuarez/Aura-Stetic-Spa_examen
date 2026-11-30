@@ -48,7 +48,6 @@ function iniciar(
     'fecha',
     'hora',
     'notas',
-    'comprobante',
   ].every((nombre) => nombres.has(nombre))
     && columnas.find(({ name }) => name === 'nombre').notnull
     && !columnas.find(({ name }) => name === 'telefono').notnull
@@ -73,9 +72,9 @@ function iniciar(
         );
       }
     }
-    if (!nombres.has('comprobante')) {
-      db.exec('ALTER TABLE reservas ADD COLUMN comprobante TEXT');
-    }
+    if (!nombres.has('numeroComprobante')) db.exec('ALTER TABLE reservas ADD COLUMN numeroComprobante TEXT');
+    if (!nombres.has('banco')) db.exec('ALTER TABLE reservas ADD COLUMN banco TEXT');
+    if (!nombres.has('fechaDeposito')) db.exec('ALTER TABLE reservas ADD COLUMN fechaDeposito TEXT');
 
     return;
   }
@@ -99,6 +98,9 @@ function iniciar(
       hora TEXT,
       notas TEXT,
       comprobante TEXT,
+      numeroComprobante TEXT,
+      banco TEXT,
+      fechaDeposito TEXT,
       ${COLUMNA_ESTADO}
     )`);
 
@@ -111,7 +113,7 @@ function iniciar(
       : "'pendiente'";
 
     db.exec(`INSERT INTO reservas_nueva
-      (id, nombre, telefono, servicio, fecha, hora, notas, comprobante, estado)
+      (id, nombre, telefono, servicio, fecha, hora, notas, comprobante, numeroComprobante, banco, fechaDeposito, estado)
       SELECT
         id,
         COALESCE(nombre, ''),
@@ -121,6 +123,9 @@ function iniciar(
         ${expresion('hora')},
         ${expresion('notas')},
         ${expresion('comprobante')},
+        ${expresion('numeroComprobante')},
+        ${expresion('banco')},
+        ${expresion('fechaDeposito')},
         ${estado}
       FROM reservas`);
 
@@ -144,6 +149,9 @@ function crearTablaReservas() {
     hora TEXT,
     notas TEXT,
     comprobante TEXT,
+    numeroComprobante TEXT,
+    banco TEXT,
+    fechaDeposito TEXT,
     ${COLUMNA_ESTADO}
   )`);
 }
@@ -151,7 +159,7 @@ function crearTablaReservas() {
 const listar = () =>
   db.prepare('SELECT * FROM reservas ORDER BY fecha, hora').all();
 
-const agregar = ({ nombre, telefono, servicio, fecha, hora, notas, comprobante }) =>
+const agregar = ({ nombre, telefono, servicio, fecha, hora, notas, numeroComprobante, banco, fechaDeposito }) =>
   db.transaction(() => {
     const ocupada = db.prepare(`
       SELECT id FROM reservas
@@ -165,8 +173,8 @@ const agregar = ({ nombre, telefono, servicio, fecha, hora, notas, comprobante }
     }
 
     return db.prepare(`INSERT INTO reservas
-      (nombre, telefono, servicio, fecha, hora, notas, comprobante)
-      VALUES (?, ?, ?, ?, ?, ?, ?)`)
+      (nombre, telefono, servicio, fecha, hora, notas, numeroComprobante, banco, fechaDeposito)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`)
       .run(
         nombre,
         telefono || null,
@@ -174,7 +182,9 @@ const agregar = ({ nombre, telefono, servicio, fecha, hora, notas, comprobante }
         fecha,
         hora,
         notas || null,
-        comprobante,
+        numeroComprobante,
+        banco,
+        fechaDeposito,
       ).lastInsertRowid;
   })();
 

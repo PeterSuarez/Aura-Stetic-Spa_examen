@@ -48,13 +48,18 @@ async function iniciar(config = process.env.DATABASE_URL) {
       fecha TEXT,
       hora TEXT,
       notas TEXT,
-      comprobante TEXT,
+      numeroComprobante TEXT,
+      banco TEXT,
+      fechaDeposito TEXT,
       estado TEXT NOT NULL DEFAULT 'pendiente'
         CHECK (estado IN ('pendiente', 'confirmada', 'atendida', 'cancelada'))
     )
   `);
 
   await pool.query('ALTER TABLE reservas ADD COLUMN IF NOT EXISTS comprobante TEXT');
+  await pool.query('ALTER TABLE reservas ADD COLUMN IF NOT EXISTS numeroComprobante TEXT');
+  await pool.query('ALTER TABLE reservas ADD COLUMN IF NOT EXISTS banco TEXT');
+  await pool.query('ALTER TABLE reservas ADD COLUMN IF NOT EXISTS fechaDeposito TEXT');
   await pool.query(`
     ALTER TABLE reservas ADD COLUMN IF NOT EXISTS estado TEXT
   `);
@@ -86,14 +91,15 @@ async function cerrar() {
 
 async function listar() {
   const resultado = await pool.query(`
-    SELECT id, nombre, telefono, servicio, fecha, hora, notas, comprobante, estado
+    SELECT id, nombre, telefono, servicio, fecha, hora, notas,
+      numerocomprobante AS "numeroComprobante", banco, fechadeposito AS "fechaDeposito", estado
     FROM reservas
     ORDER BY fecha ASC NULLS LAST, hora ASC NULLS LAST
   `);
   return resultado.rows;
 }
 
-async function agregar({ nombre, telefono, servicio, fecha, hora, notas, comprobante }) {
+async function agregar({ nombre, telefono, servicio, fecha, hora, notas, numeroComprobante, banco, fechaDeposito }) {
   const cliente = await pool.connect();
 
   try {
@@ -121,8 +127,8 @@ async function agregar({ nombre, telefono, servicio, fecha, hora, notas, comprob
 
     const resultado = await cliente.query(`
       INSERT INTO reservas
-        (nombre, telefono, servicio, fecha, hora, notas, comprobante)
-      VALUES ($1, $2, $3, $4, $5, $6, $7)
+        (nombre, telefono, servicio, fecha, hora, notas, numeroComprobante, banco, fechaDeposito)
+      VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
       RETURNING id
     `, [
       nombre,
@@ -131,7 +137,9 @@ async function agregar({ nombre, telefono, servicio, fecha, hora, notas, comprob
       fecha || null,
       hora || null,
       notas || null,
-      comprobante || null,
+      numeroComprobante,
+      banco,
+      fechaDeposito,
     ]);
 
     await cliente.query('COMMIT');

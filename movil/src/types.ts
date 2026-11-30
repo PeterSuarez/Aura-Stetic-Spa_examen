@@ -16,7 +16,9 @@ export type Reserva = {
   fecha: string | null;
   hora: string | null;
   notas: string | null;
-  comprobante: string | null;
+  numeroComprobante: string | null;
+  banco: string | null;
+  fechaDeposito: string | null;
   estado: EstadoReserva;
 };
 
@@ -35,5 +37,7 @@ export type Formulario = {
   fecha: string;
   hora: string;
   notas: string;
-  comprobante: string;
+  numeroComprobante: string;
+  banco: string;
+  fechaDeposito: string;
 };

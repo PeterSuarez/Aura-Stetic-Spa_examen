@@ -41,38 +41,21 @@ const fechaNoPasada: ValidatorFn = (
 
 // Los mismos horarios que acepta la API (api/src/validaciones.js) y la app móvil.
 const HORARIOS = ['08:00', '09:00', '10:00', '11:00', '12:00', '14:00', '15:00', '16:00', '17:00'];
-
-// El comprobante se reduce antes de enviarlo: la API acepta cuerpos de hasta 1 MB.
-const LADO_MAXIMO = 1280;
-const CALIDAD_JPEG = 0.7;
-const TAMANO_MAXIMO = 900_000; // caracteres del data URL
-
-function leerComoDataUrl(archivo: Blob): Promise<string> {
-  return new Promise((resolve, reject) => {
-    const lector = new FileReader();
-    lector.onload = () => resolve(String(lector.result));
-    lector.onerror = () => reject(lector.error);
-    lector.readAsDataURL(archivo);
-  });
-}
-
-// Redimensiona la imagen y la convierte a JPEG para que pese poco.
-async function comprimirImagen(archivo: File): Promise<string> {
-  const original = await leerComoDataUrl(archivo);
-  const imagen = new Image();
-  await new Promise<void>((resolve, reject) => {
-    imagen.onload = () => resolve();
-    imagen.onerror = () => reject(new Error('No se pudo leer la imagen.'));
-    imagen.src = original;
-  });
-
-  const escala = Math.min(1, LADO_MAXIMO / Math.max(imagen.width, imagen.height));
-  const lienzo = document.createElement('canvas');
-  lienzo.width = Math.round(imagen.width * escala);
-  lienzo.height = Math.round(imagen.height * escala);
-  lienzo.getContext('2d')?.drawImage(imagen, 0, 0, lienzo.width, lienzo.height);
-  return lienzo.toDataURL('image/jpeg', CALIDAD_JPEG);
-}
+const BANCOS_ECUADOR = [
+  'Banco Pichincha',
+  'Banco de Guayaquil',
+  'Banco del Pacífico',
+  'Banco Produbanco',
+  'Banco Internacional',
+  'Banco Bolivariano',
+  'Banco del Austro',
+  'Banco General Rumiñahui',
+  'Banco de Machala',
+  'Banco Comercial de Manabí',
+  'Banco de Loja',
+  'Banco Solidario',
+  'Banco D-Miro',
+];
 
 function fechaLocalHoy(): string {
   const hoy = new Date();
@@ -95,9 +78,9 @@ export class ReservarComponent implements OnInit {
 
   protected readonly minFecha = fechaLocalHoy();
   protected readonly horarios = HORARIOS;
+  protected readonly bancos = BANCOS_ECUADOR;
   protected readonly ocupados = signal<string[]>([]);
   protected readonly cargandoHorarios = signal(false);
-  protected readonly errorComprobante = signal('');
   protected readonly guardando = signal(false);
   protected readonly mensaje = signal('');
   protected readonly esError = signal(false);
@@ -109,7 +92,9 @@ export class ReservarComponent implements OnInit {
     fecha: ['', [Validators.required, fechaNoPasada]],
     hora: ['', Validators.required],
     notas: ['', Validators.maxLength(200)],
-    comprobante: ['', Validators.required],
+    numeroComprobante: ['', [Validators.required, Validators.maxLength(100)]],
+    banco: ['', [Validators.required, Validators.maxLength(100)]],
+    fechaDeposito: ['', Validators.required],
   });
 
   ngOnInit(): void {
@@ -126,7 +111,15 @@ export class ReservarComponent implements OnInit {
   }
 
   protected estaOcupado(hora: string): boolean {
-    return this.ocupados().includes(hora);
+    if (this.ocupados().includes(hora)) return true;
+
+    const fecha = this.formulario.controls.fecha.value;
+    if (fecha !== fechaLocalHoy()) return false;
+
+    const ahora = new Date();
+    const horaActual = String(ahora.getHours()).padStart(2, '0');
+    const minutosActuales = String(ahora.getMinutes()).padStart(2, '0');
+    return hora <= `${horaActual}:${minutosActuales}`;
   }
 
   private cargarOcupados(): void {
@@ -148,39 +141,6 @@ export class ReservarComponent implements OnInit {
       });
   }
 
-  protected async elegirComprobante(evento: Event): Promise<void> {
-    const entrada = evento.target as HTMLInputElement;
-    const archivo = entrada.files?.[0];
-    const control = this.formulario.controls.comprobante;
-    control.markAsTouched();
-    this.errorComprobante.set('');
-    if (!archivo) return;
-
-    if (!archivo.type.startsWith('image/')) {
-      control.setValue('');
-      this.errorComprobante.set('El comprobante debe ser una imagen (foto o captura).');
-      return;
-    }
-
-    try {
-      const dataUrl = await comprimirImagen(archivo);
-      if (dataUrl.length > TAMANO_MAXIMO) {
-        control.setValue('');
-        this.errorComprobante.set('La imagen es demasiado grande. Prueba con una captura más pequeña.');
-        return;
-      }
-      control.setValue(dataUrl);
-    } catch {
-      control.setValue('');
-      this.errorComprobante.set('No se pudo leer la imagen. Prueba con otra.');
-    }
-  }
-
-  protected quitarComprobante(entrada: HTMLInputElement): void {
-    entrada.value = '';
-    this.formulario.controls.comprobante.setValue('');
-  }
-
   protected resumen(): string {
     const datos = this.formulario.getRawValue();
     const lineas = ['Hola Aura Stetic Spa, quisiera reservar una cita.', ''];
@@ -194,6 +154,9 @@ export class ReservarComponent implements OnInit {
     if (cuando.length) lineas.push(`Preferiría: ${cuando.join(' ')}`);
 
     if (datos.telefono.trim()) lineas.push(`Teléfono: ${datos.telefono.trim()}`);
+    if (datos.numeroComprobante.trim()) lineas.push(`Comprobante: ${datos.numeroComprobante.trim()}`);
+    if (datos.banco.trim()) lineas.push(`Banco: ${datos.banco.trim()}`);
+    if (datos.fechaDeposito) lineas.push(`Fecha del depósito: ${datos.fechaDeposito}`);
     if (datos.notas.trim()) lineas.push(`Nota: ${datos.notas.trim()}`);
 
     return datos.nombre.trim() || datos.servicio ? lineas.join('\n') : '';

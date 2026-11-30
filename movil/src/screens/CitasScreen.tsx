@@ -1,4 +1,4 @@
-import { Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { ESTADOS, NOMBRES_ESTADO } from '../datos';
 import { horaBonita } from '../fechas';
 import type { EstadoReserva, Reserva } from '../types';
@@ -154,14 +154,18 @@ export function CitasScreen({
                   </View>
                 ) : null}
 
-                {!soloLectura && cita.comprobante ? (
+                {!soloLectura && (cita.numeroComprobante || cita.banco || cita.fechaDeposito) ? (
                   <View style={e.comprobanteCaja}>
-                    <Text style={e.etiquetaEstado}>COMPROBANTE DE PAGO</Text>
-                    <Image
-                      source={{ uri: cita.comprobante }}
-                      style={e.comprobanteImagen}
-                      resizeMode="cover"
-                    />
+                    <Text style={e.etiquetaEstado}>DATOS DEL DEPÓSITO</Text>
+                    {cita.numeroComprobante ? (
+                      <Text style={e.citaDetalle}>Comprobante: {cita.numeroComprobante}</Text>
+                    ) : null}
+                    {cita.banco ? (
+                      <Text style={e.citaDetalle}>Banco: {cita.banco}</Text>
+                    ) : null}
+                    {cita.fechaDeposito ? (
+                      <Text style={e.citaDetalle}>Fecha: {cita.fechaDeposito}</Text>
+                    ) : null}
                   </View>
                 ) : null}
 

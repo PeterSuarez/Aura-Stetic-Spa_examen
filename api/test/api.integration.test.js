@@ -33,7 +33,6 @@ const enviar = (datos) =>
   });
 
 test('POST crea una reserva y responde 201', async () => {
-  const comprobante = `data:image/jpeg;base64,${'a'.repeat(150_000)}`;
   const respuesta = await enviar({
     nombre: 'Ana Pérez',
     telefono: '0991234567',
@@ -41,14 +40,18 @@ test('POST crea una reserva y responde 201', async () => {
     fecha: '2099-12-31',
     hora: '14:00',
     notas: 'Prueba de integración',
-    comprobante,
+    numeroComprobante: '123456789',
+    banco: 'Banco Pichincha',
+    fechaDeposito: '2099-12-30',
   });
 
   assert.equal(respuesta.status, 201);
 
   const reserva = await respuesta.json();
   assert.equal(reserva.nombre, 'Ana Pérez');
-  assert.equal(reserva.comprobante, comprobante);
+  assert.equal(reserva.numeroComprobante, '123456789');
+  assert.equal(reserva.banco, 'Banco Pichincha');
+  assert.equal(reserva.fechaDeposito, '2099-12-30');
   idReserva = reserva.id;
 });
 
@@ -81,7 +84,9 @@ test('POST rechaza el mismo horario ocupado', async () => {
     servicio: 'Masaje relajante',
     fecha: '2099-12-31',
     hora: '14:00',
-    comprobante: 'data:image/jpeg;base64,otra-prueba',
+    numeroComprobante: '987654321',
+    banco: 'Banco de Guayaquil',
+    fechaDeposito: '2099-12-30',
   });
 
   assert.equal(respuesta.status, 409);

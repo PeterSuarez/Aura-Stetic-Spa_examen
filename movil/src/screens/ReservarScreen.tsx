@@ -2,13 +2,13 @@ import DateTimePicker, {
   DateTimePickerAndroid,
   type DateTimePickerEvent,
 } from '@react-native-community/datetimepicker';
-import * as ImagePicker from 'expo-image-picker';
-import { Alert, Image, Modal, Platform, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
-import { HORARIOS, SERVICIOS } from '../datos';
+import { Modal, Platform, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
+import { BANCOS_ECUADOR, HORARIOS, SERVICIOS } from '../datos';
 import {
   fechaBonita,
   fechaDesdeTexto,
   horaBonita,
+  horaYaPaso,
   textoFecha,
 } from '../fechas';
 import type { Formulario } from '../types';
@@ -21,12 +21,16 @@ type Props = {
   resumen: string;
   mostrarServicios: boolean;
   mostrarFecha: boolean;
+  mostrarFechaDeposito: boolean;
   mostrarHora: boolean;
+  mostrarBancos: boolean;
   horariosOcupados: string[];
   onCambiar: (campo: keyof Formulario, valor: string) => void;
   onMostrarServicios: (visible: boolean) => void;
   onMostrarFecha: (visible: boolean) => void;
+  onMostrarFechaDeposito: (visible: boolean) => void;
   onMostrarHora: (visible: boolean) => void;
+  onMostrarBancos: (visible: boolean) => void;
   onEnviar: () => void;
 };
 
@@ -38,35 +42,18 @@ export function ReservarScreen({
   resumen,
   mostrarServicios,
   mostrarFecha,
+  mostrarFechaDeposito,
   mostrarHora,
+  mostrarBancos,
   onCambiar,
   onMostrarServicios,
   onMostrarFecha,
+  onMostrarFechaDeposito,
   onMostrarHora,
+  onMostrarBancos,
   horariosOcupados,
   onEnviar,
 }: Props) {
-  const seleccionarComprobante = async () => {
-    const permiso = await ImagePicker.requestMediaLibraryPermissionsAsync();
-    if (!permiso.granted) {
-      Alert.alert('Permiso requerido', 'Autoriza el acceso a tus fotos para adjuntar el comprobante.');
-      return;
-    }
-
-    const resultado = await ImagePicker.launchImageLibraryAsync({
-      mediaTypes: ['images'],
-      allowsEditing: false,
-      quality: 0.6,
-      base64: true,
-    });
-    if (resultado.canceled || !resultado.assets[0]) return;
-
-    const foto = resultado.assets[0];
-    onCambiar(
-      'comprobante',
-      `data:${foto.mimeType ?? 'image/jpeg'};base64,${foto.base64 ?? ''}`,
-    );
-  };
   const abrirFecha = () => {
     if (Platform.OS === 'android') {
       DateTimePickerAndroid.open({
@@ -84,6 +71,21 @@ export function ReservarScreen({
 
   const abrirHora = () => {
     onMostrarHora(true);
+  };
+
+  const abrirFechaDeposito = () => {
+    if (Platform.OS === 'android') {
+      DateTimePickerAndroid.open({
+        value: fechaDesdeTexto(formulario.fechaDeposito) ?? fechaDesdeTexto(minimo) ?? new Date(),
+        mode: 'date',
+        maximumDate: new Date(),
+        onChange: (_evento: DateTimePickerEvent, seleccionada?: Date) => {
+          if (seleccionada) onCambiar('fechaDeposito', textoFecha(seleccionada));
+        },
+      });
+      return;
+    }
+    onMostrarFechaDeposito(true);
   };
 
   return (
@@ -132,22 +134,43 @@ export function ReservarScreen({
           <Text style={styles.chevron}>⌄</Text>
         </Pressable>
 
-        <Text style={styles.etiqueta}>Comprobante de pago</Text>
-        {formulario.comprobante ? (
-          <Image
-            source={{ uri: formulario.comprobante }}
-            style={{ width: '100%', height: 180, borderRadius: 12, marginBottom: 8 }}
-            resizeMode="cover"
-          />
-        ) : null}
+        <Text style={styles.etiqueta}>
+          Número de comprobante
+        </Text>
+        <TextInput
+          value={formulario.numeroComprobante}
+          onChangeText={(valor) => onCambiar('numeroComprobante', valor.slice(0, 100))}
+          style={styles.input}
+          placeholder="Ej. 123456789"
+          placeholderTextColor="#9a8d82"
+        />
+
+        <Text style={styles.etiqueta}>
+          Banco
+        </Text>
         <Pressable
-          accessibilityRole="button"
-          style={({ pressed }) => [styles.botonSecundario, pressed && styles.botonPresionado]}
-          onPress={() => void seleccionarComprobante()}
+          style={[styles.input, styles.selector]}
+          onPress={() => onMostrarBancos(true)}
         >
-          <Text style={styles.botonSecundarioTexto}>
-            {formulario.comprobante ? 'Cambiar comprobante' : 'Adjuntar foto del comprobante'}
+          <Text style={formulario.banco ? styles.selectorTexto : styles.placeholder}>
+            {formulario.banco || 'Elige el banco'}
           </Text>
+          <Text style={styles.chevron}>⌄</Text>
+        </Pressable>
+
+        <Text style={styles.etiqueta}>
+          Fecha del depósito
+        </Text>
+        <Pressable
+          style={[styles.input, styles.selector]}
+          onPress={abrirFechaDeposito}
+        >
+          <Text style={formulario.fechaDeposito ? styles.selectorTexto : styles.placeholder}>
+            {formulario.fechaDeposito
+              ? fechaBonita(formulario.fechaDeposito)
+              : 'Seleccionar fecha'}
+          </Text>
+          <Text style={styles.chevron}>⌄</Text>
         </Pressable>
 
         <View style={styles.fila}>
@@ -203,6 +226,18 @@ export function ReservarScreen({
             onChange={(_evento, seleccionada) => {
               if (seleccionada) onCambiar('fecha', textoFecha(seleccionada));
               onMostrarFecha(false);
+            }}
+          />
+        )}
+        {mostrarFechaDeposito && Platform.OS === 'ios' && (
+          <DateTimePicker
+            value={fechaDesdeTexto(formulario.fechaDeposito) ?? new Date()}
+            mode="date"
+            maximumDate={new Date()}
+            display="spinner"
+            onChange={(_evento, seleccionada) => {
+              if (seleccionada) onCambiar('fechaDeposito', textoFecha(seleccionada));
+              onMostrarFechaDeposito(false);
             }}
           />
         )}
@@ -309,7 +344,7 @@ export function ReservarScreen({
               </Pressable>
             </View>
             <ScrollView>
-              {HORARIOS.map((hora) => {
+              {HORARIOS.filter((hora) => !horaYaPaso(formulario.fecha, hora)).map((hora) => {
                 const ocupada = horariosOcupados.includes(hora);
                 return (
                   <Pressable
@@ -337,6 +372,51 @@ export function ReservarScreen({
                   </Pressable>
                 );
               })}
+            </ScrollView>
+          </View>
+        </Pressable>
+      </Modal>
+
+      <Modal
+        visible={mostrarBancos}
+        transparent
+        animationType="slide"
+        onRequestClose={() => onMostrarBancos(false)}
+      >
+        <Pressable
+          style={styles.modalCapa}
+          onPress={() => onMostrarBancos(false)}
+        >
+          <View style={styles.modalLista}>
+            <View style={styles.modalCabecera}>
+              <Text style={styles.modalTitulo}>Elige el banco</Text>
+              <Pressable onPress={() => onMostrarBancos(false)}>
+                <Text style={styles.modalCerrar}>Cerrar</Text>
+              </Pressable>
+            </View>
+            <ScrollView>
+              {BANCOS_ECUADOR.map((banco) => (
+                <Pressable
+                  key={banco}
+                  style={[
+                    styles.opcion,
+                    formulario.banco === banco && styles.opcionActiva,
+                  ]}
+                  onPress={() => {
+                    onCambiar('banco', banco);
+                    onMostrarBancos(false);
+                  }}
+                >
+                  <Text
+                    style={[
+                      styles.opcionTexto,
+                      formulario.banco === banco && styles.opcionTextoActiva,
+                    ]}
+                  >
+                    {banco}
+                  </Text>
+                </Pressable>
+              ))}
             </ScrollView>
           </View>
         </Pressable>

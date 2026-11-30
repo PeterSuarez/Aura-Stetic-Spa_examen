@@ -13,7 +13,13 @@ import {
   View,
 } from 'react-native';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
-import { fechaBonita, fechaDesdeTexto, fechaHoy, horaBonita } from './src/fechas';
+import {
+  fechaBonita,
+  fechaDesdeTexto,
+  fechaHoy,
+  horaBonita,
+  horaYaPaso,
+} from './src/fechas';
 import { CatalogoScreen } from './src/screens/CatalogoScreen';
 import { CitasScreen } from './src/screens/CitasScreen';
 import { ReservarScreen } from './src/screens/ReservarScreen';
@@ -52,12 +58,16 @@ export default function App() {
     fecha: '',
     hora: '',
     notas: '',
-    comprobante: '',
+    numeroComprobante: '',
+    banco: '',
+    fechaDeposito: '',
   });
   const [mostrarServicios, setMostrarServicios] = useState(false);
   const [guardando, setGuardando] = useState(false);
   const [mostrarFecha, setMostrarFecha] = useState(false);
+  const [mostrarFechaDeposito, setMostrarFechaDeposito] = useState(false);
   const [mostrarHora, setMostrarHora] = useState(false);
+  const [mostrarBancos, setMostrarBancos] = useState(false);
   const [citas, setCitas] = useState<Reserva[]>([]);
   const [filtroEstado, setFiltroEstado] = useState<EstadoReserva | 'todas'>('todas');
   const [cargandoCitas, setCargandoCitas] = useState(false);
@@ -75,6 +85,9 @@ export default function App() {
     if (formulario.hora) cuando.push(`a las ${horaBonita(formulario.hora)}`);
     if (cuando.length) lineas.push(`Preferiría: ${cuando.join(' ')}`);
     if (formulario.telefono.trim()) lineas.push(`Teléfono: ${formulario.telefono.trim()}`);
+    if (formulario.numeroComprobante.trim()) lineas.push(`Comprobante: ${formulario.numeroComprobante.trim()}`);
+    if (formulario.banco.trim()) lineas.push(`Banco: ${formulario.banco.trim()}`);
+    if (formulario.fechaDeposito) lineas.push(`Fecha del depósito: ${formulario.fechaDeposito}`);
     if (formulario.notas.trim()) lineas.push(`Nota: ${formulario.notas.trim()}`);
     return lineas.join('\n');
   }, [formulario]);
@@ -265,9 +278,12 @@ export default function App() {
     if (!formulario.servicio) return 'Por favor elige un tratamiento.';
     if (!fechaDesdeTexto(formulario.fecha)) return 'Elige una fecha válida.';
     if (formulario.fecha < minimo) return 'La fecha no puede estar en el pasado.';
+    if (horaYaPaso(formulario.fecha, formulario.hora)) return 'La hora seleccionada ya pasó.';
     if (!['08:00','09:00','10:00','11:00','12:00','14:00','15:00','16:00','17:00'].includes(formulario.hora)) return 'Elige una hora disponible.';
     if (horariosOcupados.includes(formulario.hora)) return 'Ese horario acaba de ser ocupado. Elige otro.';
-    if (!formulario.comprobante) return 'Adjunta el comprobante de pago.';
+    if (!formulario.numeroComprobante.trim()) return 'Escribe el número de comprobante.';
+    if (!formulario.banco.trim()) return 'Escribe el banco del depósito.';
+    if (!formulario.fechaDeposito) return 'Elige la fecha del depósito.';
     if (formulario.notas.length > 200) return 'Las notas no pueden superar los 200 caracteres.';
     return null;
   };
@@ -291,7 +307,9 @@ export default function App() {
           fecha: formulario.fecha,
           hora: formulario.hora,
           notas: formulario.notas.trim(),
-          comprobante: formulario.comprobante,
+          numeroComprobante: formulario.numeroComprobante.trim(),
+          banco: formulario.banco.trim(),
+          fechaDeposito: formulario.fechaDeposito,
         }),
       });
       const contenido = await respuesta.json().catch(() => null);
@@ -317,7 +335,17 @@ export default function App() {
           },
         ],
       );
-      setFormulario({ nombre: '', telefono: '', servicio: '', fecha: '', hora: '', notas: '', comprobante: '' });
+      setFormulario({
+        nombre: '',
+        telefono: '',
+        servicio: '',
+        fecha: '',
+        hora: '',
+        notas: '',
+        numeroComprobante: '',
+        banco: '',
+        fechaDeposito: '',
+      });
       setHorariosOcupados([]);
     } catch (e) {
       const detalle = mensajeErrorConexion(e);
@@ -395,11 +423,15 @@ export default function App() {
                 resumen={resumen}
                 mostrarServicios={mostrarServicios}
                 mostrarFecha={mostrarFecha}
+                mostrarFechaDeposito={mostrarFechaDeposito}
                 mostrarHora={mostrarHora}
+                mostrarBancos={mostrarBancos}
                 onCambiar={cambiar}
                 onMostrarServicios={setMostrarServicios}
                 onMostrarFecha={setMostrarFecha}
+                onMostrarFechaDeposito={setMostrarFechaDeposito}
                 onMostrarHora={setMostrarHora}
+                onMostrarBancos={setMostrarBancos}
                 horariosOcupados={horariosOcupados}
                 onEnviar={() => void enviar()}
               />

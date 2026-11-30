@@ -15,6 +15,9 @@ export interface Reserva {
   fecha: string | null;
   hora: string | null;
   notas: string | null;
+  numeroComprobante: string | null;
+  banco: string | null;
+  fechaDeposito: string | null;
   estado: EstadoReserva;
 }
 
@@ -25,13 +28,15 @@ export interface NuevaReserva {
   fecha: string;
   hora: string;
   notas: string;
-  comprobante: string; // imagen del comprobante de pago como data URL (base64)
+  numeroComprobante: string;
+  banco: string;
+  fechaDeposito: string;
 }
 
 @Injectable({ providedIn: 'root' })
 export class ReservaApi {
   private readonly http = inject(HttpClient);
-  private readonly url = 'https://aura-stetic-spa-55.onrender.com/api/reservas';
+  private readonly url = 'https://aura-stetic-spa-examen.onrender.com/api/reservas';
 
   listar() {
     return this.http.get<Reserva[]>(this.url);

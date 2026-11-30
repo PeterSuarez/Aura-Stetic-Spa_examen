@@ -53,7 +53,6 @@
             formControlName="nombre"
             autocomplete="name"
             placeholder="Nombre y apellido"
-            required
           >
           @if (formulario.controls.nombre.touched && formulario.controls.nombre.invalid) {
             <div class="invalid-feedback">
@@ -74,7 +73,6 @@
             inputmode="numeric"
             maxlength="10"
             placeholder="0990000000"
-            required
           >
           @if (formulario.controls.telefono.touched && formulario.controls.telefono.invalid) {
             <div class="invalid-feedback">
@@ -91,7 +89,6 @@
           [class.is-invalid]="formulario.controls.servicio.touched && formulario.controls.servicio.invalid"
           id="servicio"
           formControlName="servicio"
-          required
         >
           <option value="">Elige un tratamiento…</option>
 
@@ -178,30 +175,64 @@
         </div>
       </div>
 
-      <div class="campo mb-3">
-        <label class="form-label" for="comprobante">Comprobante de pago</label>
-        <input
-          #entradaComprobante
-          class="form-control"
-          [class.is-invalid]="formulario.controls.comprobante.touched && (formulario.controls.comprobante.invalid || errorComprobante())"
-          type="file"
-          id="comprobante"
-          accept="image/*"
-          (change)="elegirComprobante($event)"
-        >
-        @if (errorComprobante()) {
-          <div class="invalid-feedback">{{ errorComprobante() }}</div>
-        } @else if (formulario.controls.comprobante.touched && formulario.controls.comprobante.invalid) {
-          <div class="invalid-feedback">Adjunta una foto o captura del comprobante de pago.</div>
-        }
-        @if (formulario.controls.comprobante.value) {
-          <div class="comprobante-vista">
-            <img [src]="formulario.controls.comprobante.value" alt="Vista previa del comprobante de pago">
-            <button type="button" class="btn btn-link p-0" (click)="quitarComprobante(entradaComprobante)">
-              Quitar comprobante
-            </button>
-          </div>
-        }
+      <div class="fila row g-3 mb-3">
+        <div class="campo col-md-5">
+          <label class="form-label" for="numeroComprobante">
+            Número de comprobante
+          </label>
+          <input
+            class="form-control"
+            [class.is-invalid]="formulario.controls.numeroComprobante.touched && formulario.controls.numeroComprobante.invalid"
+            type="text"
+            id="numeroComprobante"
+            formControlName="numeroComprobante"
+            maxlength="100"
+            placeholder="Ej. 123456789"
+            required
+          >
+          @if (formulario.controls.numeroComprobante.touched && formulario.controls.numeroComprobante.invalid) {
+            <div class="invalid-feedback">Escribe el número de comprobante.</div>
+          }
+        </div>
+
+        <div class="campo col-md-4">
+          <label class="form-label" for="banco">
+            Banco
+          </label>
+          <select
+            class="form-select"
+            [class.is-invalid]="formulario.controls.banco.touched && formulario.controls.banco.invalid"
+            id="banco"
+            formControlName="banco"
+            required
+          >
+            <option value="">Elige el banco</option>
+            @for (banco of bancos; track banco) {
+              <option [value]="banco">{{ banco }}</option>
+            }
+          </select>
+          @if (formulario.controls.banco.touched && formulario.controls.banco.invalid) {
+            <div class="invalid-feedback">Escribe el banco del depósito.</div>
+          }
+        </div>
+
+        <div class="campo col-md-3">
+          <label class="form-label" for="fechaDeposito">
+            Fecha del depósito
+          </label>
+          <input
+            class="form-control"
+            [class.is-invalid]="formulario.controls.fechaDeposito.touched && formulario.controls.fechaDeposito.invalid"
+            type="date"
+            id="fechaDeposito"
+            formControlName="fechaDeposito"
+            [max]="minFecha"
+            required
+          >
+          @if (formulario.controls.fechaDeposito.touched && formulario.controls.fechaDeposito.invalid) {
+            <div class="invalid-feedback">Elige la fecha del depósito.</div>
+          }
+        </div>
       </div>
 
       <div class="campo mb-3">

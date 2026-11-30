@@ -5,6 +5,15 @@ export function fechaHoy(): string {
   return `${hoy.getFullYear()}-${mes}-${dia}`;
 }
 
+export function horaYaPaso(fecha: string, hora: string, ahora: Date = new Date()): boolean {
+  if (fecha !== fechaHoy()) return false;
+  if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(hora)) return false;
+
+  const horaActual = String(ahora.getHours()).padStart(2, '0');
+  const minutosActuales = String(ahora.getMinutes()).padStart(2, '0');
+  return hora <= `${horaActual}:${minutosActuales}`;
+}
+
 export function fechaDesdeTexto(valor: string): Date | null {
   const coincidencia = /^(\d{4})-(\d{2})-(\d{2})$/.exec(valor);
   if (!coincidencia) return null;

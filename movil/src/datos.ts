@@ -45,6 +45,22 @@ export const HORARIOS = [
   '17:00',
 ];
 
+export const BANCOS_ECUADOR = [
+  'Banco Pichincha',
+  'Banco de Guayaquil',
+  'Banco del Pacífico',
+  'Banco Produbanco',
+  'Banco Internacional',
+  'Banco Bolivariano',
+  'Banco del Austro',
+  'Banco General Rumiñahui',
+  'Banco de Machala',
+  'Banco Comercial de Manabí',
+  'Banco de Loja',
+  'Banco Solidario',
+  'Banco D-Miro',
+];
+
 export const NOMBRES_ESTADO: Record<EstadoReserva, string> = {
   pendiente: 'Pendiente',
   confirmada: 'Confirmada',

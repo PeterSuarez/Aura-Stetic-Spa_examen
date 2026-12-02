@@ -1,5 +1,8 @@
+import { LinearGradient } from 'expo-linear-gradient';
 import { useState } from 'react';
 import {
+  ImageBackground,
+  Platform,
   Pressable,
   StyleSheet,
   Text,
@@ -22,6 +25,8 @@ export function LoginScreen({ onIniciarSesion, onCancelar }: Props) {
   const [contraseña, setContraseña] = useState('');
   const [error, setError] = useState('');
 
+  const telefonoValido = rol === 'cliente' && /^0\d{9}$/.test(usuario.trim());
+
   const iniciarSesion = () => {
     if (!onIniciarSesion(rol, usuario.trim(), contraseña)) {
       setError(
@@ -36,10 +41,41 @@ export function LoginScreen({ onIniciarSesion, onCancelar }: Props) {
 
   return (
     <View style={styles.contenedor}>
+      <ImageBackground
+        source={require('../../assets/img/facial-renueva-tu-luminosidad.webp')}
+        style={styles.hero}
+        imageStyle={styles.heroImagen}
+      >
+        <LinearGradient
+          colors={['rgba(58, 38, 32, 0.72)', 'rgba(84, 54, 45, 0.90)']}
+          start={{ x: 0, y: 0 }}
+          end={{ x: 0, y: 1 }}
+          style={styles.heroOverlay}
+        >
+          <View style={styles.heroPill}>
+            <Text style={styles.heroPillTexto}>AURA STETIC SPA · CITAS</Text>
+          </View>
+          <Text style={styles.heroScript}>Tu espacio personal</Text>
+          <Text style={styles.heroTitulo}>
+            {rol === 'cliente' ? 'Consulta tu cita' : 'Panel administrativo'}
+          </Text>
+          <Text style={styles.heroSubtitulo}>
+            {rol === 'cliente'
+              ? 'Revisa el estado y horario de tus reservas con tu número de teléfono.'
+              : 'Gestiona la agenda, confirma solicitudes y verifica comprobantes.'}
+          </Text>
+        </LinearGradient>
+      </ImageBackground>
+
       <View style={styles.card}>
+        <Text style={styles.rolesEtiqueta}>TIPO DE ACCESO</Text>
         <View style={styles.roles}>
           <Pressable
-            style={[styles.rol, rol === 'cliente' && styles.rolActivo]}
+            style={({ pressed }) => [
+              styles.rol,
+              rol === 'cliente' && styles.rolActivo,
+              pressed && styles.presionado,
+            ]}
             onPress={() => {
               setRol('cliente');
               setError('');
@@ -50,7 +86,11 @@ export function LoginScreen({ onIniciarSesion, onCancelar }: Props) {
             </Text>
           </Pressable>
           <Pressable
-            style={[styles.rol, rol === 'administrador' && styles.rolActivo]}
+            style={({ pressed }) => [
+              styles.rol,
+              rol === 'administrador' && styles.rolActivo,
+              pressed && styles.presionado,
+            ]}
             onPress={() => {
               setRol('administrador');
               setError('');
@@ -67,17 +107,8 @@ export function LoginScreen({ onIniciarSesion, onCancelar }: Props) {
           </Pressable>
         </View>
 
-        <Text style={styles.titulo}>
-          {rol === 'cliente' ? 'Consulta tu cita' : 'Acceso administrativo'}
-        </Text>
-        <Text style={styles.subtitulo}>
-          {rol === 'cliente'
-            ? 'Ingresa el teléfono usado al reservar.'
-            : 'Inicia sesión para administrar todas las citas.'}
-        </Text>
-
         <Text style={styles.etiqueta}>
-          {rol === 'cliente' ? 'Teléfono' : 'Usuario'}
+          {rol === 'cliente' ? 'Teléfono registrado' : 'Usuario'}
         </Text>
         <TextInput
           value={usuario}
@@ -89,10 +120,10 @@ export function LoginScreen({ onIniciarSesion, onCancelar }: Props) {
             )
           }
           placeholder={rol === 'cliente' ? '0990000000' : 'Escribe tu usuario'}
-          placeholderTextColor="#9a8d82"
+          placeholderTextColor="#a3968c"
           autoCapitalize="none"
           keyboardType={rol === 'cliente' ? 'phone-pad' : 'default'}
-          style={styles.input}
+          style={[styles.input, telefonoValido && styles.inputValido]}
         />
 
         {rol === 'administrador' ? (
@@ -102,21 +133,34 @@ export function LoginScreen({ onIniciarSesion, onCancelar }: Props) {
               value={contraseña}
               onChangeText={setContraseña}
               placeholder="Escribe tu contraseña"
-              placeholderTextColor="#9a8d82"
+              placeholderTextColor="#a3968c"
               secureTextEntry
               style={styles.input}
             />
           </>
         ) : null}
 
-        {error ? <Text style={styles.error}>{error}</Text> : null}
+        {error ? (
+          <View style={styles.errorCaja}>
+            <Text style={styles.error}>{error}</Text>
+          </View>
+        ) : null}
 
         <Pressable
           accessibilityRole="button"
-          style={({ pressed }) => [styles.boton, pressed && styles.presionado]}
+          style={({ pressed }) => [styles.botonContenedor, pressed && styles.presionado]}
           onPress={iniciarSesion}
         >
-          <Text style={styles.botonTexto}>Iniciar sesión</Text>
+          <LinearGradient
+            colors={['#9e6e5c', '#7c4f42']}
+            start={{ x: 0, y: 0 }}
+            end={{ x: 1, y: 0 }}
+            style={styles.boton}
+          >
+            <Text style={styles.botonTexto}>
+              {rol === 'cliente' ? 'Ver mis citas' : 'Iniciar sesión'}
+            </Text>
+          </LinearGradient>
         </Pressable>
 
         <Pressable
@@ -128,9 +172,12 @@ export function LoginScreen({ onIniciarSesion, onCancelar }: Props) {
         </Pressable>
 
         {rol === 'administrador' ? (
-          <Text style={styles.demo}>
-            Demo: usuario admin / contraseña aura2026
-          </Text>
+          <View style={styles.demoCaja}>
+            <Text style={styles.demoTitulo}>CREDENCIALES DEMO</Text>
+            <Text style={styles.demo}>
+              Usuario: admin · Contraseña: aura2026
+            </Text>
+          </View>
         ) : null}
       </View>
     </View>
@@ -138,98 +185,201 @@ export function LoginScreen({ onIniciarSesion, onCancelar }: Props) {
 }
 
 const styles = StyleSheet.create({
-  contenedor: { minHeight: 520, justifyContent: 'center' },
-  roles: {
-    flexDirection: 'row',
-    gap: 8,
-    marginBottom: 18,
+  contenedor: {
+    paddingTop: 4,
   },
-  rol: {
-    flex: 1,
+  hero: {
+    borderRadius: 22,
+    marginBottom: 16,
+    overflow: 'hidden',
+    shadowColor: '#5c4037',
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 0.14,
+    shadowRadius: 16,
+    elevation: 4,
+  },
+  heroImagen: {
+    borderRadius: 22,
+  },
+  heroOverlay: {
     alignItems: 'center',
-    borderColor: '#dccfc5',
+    paddingHorizontal: 20,
+    paddingVertical: 24,
+  },
+  heroPill: {
+    backgroundColor: 'rgba(255, 255, 255, 0.16)',
+    borderColor: 'rgba(255, 255, 255, 0.28)',
     borderRadius: 999,
     borderWidth: 1,
-    paddingVertical: 10,
+    paddingHorizontal: 12,
+    paddingVertical: 5,
+  },
+  heroPillTexto: {
+    color: '#f8ece4',
+    fontSize: 10,
+    fontWeight: '700',
+    letterSpacing: 1.4,
+  },
+  heroScript: {
+    color: '#eccfc0',
+    fontFamily: Platform.select({ ios: 'Georgia', default: 'serif' }),
+    fontSize: 17,
+    fontStyle: 'italic',
+    marginTop: 14,
+  },
+  heroTitulo: {
+    color: '#ffffff',
+    fontFamily: Platform.select({ ios: 'Georgia', default: 'serif' }),
+    fontSize: 28,
+    fontWeight: '700',
+    marginTop: 4,
+    textAlign: 'center',
+  },
+  heroSubtitulo: {
+    color: 'rgba(255, 248, 243, 0.88)',
+    fontSize: 13,
+    lineHeight: 19,
+    marginTop: 8,
+    textAlign: 'center',
+  },
+  card: {
+    backgroundColor: '#ffffff',
+    borderColor: '#efe5dc',
+    borderRadius: 22,
+    borderWidth: 1,
+    padding: 20,
+    shadowColor: '#5c4037',
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 0.08,
+    shadowRadius: 18,
+    elevation: 3,
+  },
+  rolesEtiqueta: {
+    color: '#8e7f77',
+    fontSize: 10,
+    fontWeight: '800',
+    letterSpacing: 1.2,
+    marginBottom: 8,
+  },
+  roles: {
+    backgroundColor: '#f5ede6',
+    borderColor: '#eadfd6',
+    borderRadius: 14,
+    borderWidth: 1,
+    flexDirection: 'row',
+    gap: 6,
+    marginBottom: 8,
+    padding: 4,
+  },
+  rol: {
+    alignItems: 'center',
+    borderRadius: 10,
+    flex: 1,
+    paddingVertical: 11,
   },
   rolActivo: {
     backgroundColor: '#8a5d50',
-    borderColor: '#8a5d50',
+    shadowColor: '#5c4037',
+    shadowOffset: { width: 0, height: 3 },
+    shadowOpacity: 0.18,
+    shadowRadius: 6,
+    elevation: 2,
   },
   rolTexto: { color: '#75665f', fontSize: 13, fontWeight: '700' },
-  rolTextoActivo: { color: '#fff' },
-  card: {
-    backgroundColor: '#fff',
-    borderRadius: 18,
-    padding: 18,
-  },
-  titulo: {
-    color: '#5e4038',
-    fontSize: 26,
-    fontWeight: '700',
-  },
-  subtitulo: {
-    color: '#75665f',
-    fontSize: 14,
-    lineHeight: 21,
-    marginBottom: 14,
-    marginTop: 8,
-  },
+  rolTextoActivo: { color: '#ffffff' },
   etiqueta: {
     color: '#5e4038',
-    fontSize: 14,
+    fontSize: 13,
     fontWeight: '700',
     marginBottom: 7,
-    marginTop: 10,
+    marginTop: 14,
   },
   input: {
-    borderColor: '#dccfc5',
-    borderRadius: 10,
+    backgroundColor: '#fcf9f6',
+    borderColor: '#e4d7cc',
+    borderRadius: 12,
     borderWidth: 1,
     color: '#46372f',
     fontSize: 15,
-    minHeight: 48,
-    paddingHorizontal: 13,
+    minHeight: 50,
+    paddingHorizontal: 14,
+  },
+  inputValido: {
+    borderColor: '#b99382',
+  },
+  errorCaja: {
+    backgroundColor: '#fdf0ef',
+    borderLeftColor: '#b5413b',
+    borderLeftWidth: 3,
+    borderRadius: 10,
+    marginTop: 14,
+    padding: 12,
   },
   error: {
-    backgroundColor: '#fdecec',
-    borderRadius: 8,
-    color: '#a43e3e',
-    marginTop: 12,
-    padding: 10,
+    color: '#b5413b',
+    fontSize: 13,
+    fontWeight: '600',
+    lineHeight: 18,
+  },
+  botonContenedor: {
+    borderRadius: 14,
+    marginTop: 18,
+    shadowColor: '#5c4037',
+    shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: 0.22,
+    shadowRadius: 12,
+    elevation: 4,
   },
   boton: {
     alignItems: 'center',
-    backgroundColor: '#8a5d50',
-    borderRadius: 12,
+    borderRadius: 14,
     justifyContent: 'center',
-    marginTop: 16,
     minHeight: 52,
+    paddingHorizontal: 16,
   },
   botonTexto: {
-    color: '#fff',
+    color: '#ffffff',
     fontSize: 16,
     fontWeight: '700',
+    letterSpacing: 0.3,
   },
   botonSecundario: {
     alignItems: 'center',
-    borderColor: '#8a5d50',
-    borderRadius: 12,
+    backgroundColor: '#fbf6f1',
+    borderColor: '#e4d7cc',
+    borderRadius: 14,
     borderWidth: 1,
+    justifyContent: 'center',
     marginTop: 10,
     minHeight: 48,
-    justifyContent: 'center',
   },
   botonSecundarioTexto: {
     color: '#8a5d50',
-    fontSize: 15,
+    fontSize: 14,
     fontWeight: '700',
   },
-  presionado: { opacity: 0.82 },
+  presionado: { opacity: 0.84 },
+  demoCaja: {
+    alignItems: 'center',
+    backgroundColor: '#fbf6f1',
+    borderColor: '#eadfd6',
+    borderRadius: 12,
+    borderWidth: 1,
+    marginTop: 16,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+  },
+  demoTitulo: {
+    color: '#b48a78',
+    fontSize: 10,
+    fontWeight: '800',
+    letterSpacing: 1,
+    marginBottom: 2,
+  },
   demo: {
-    color: '#9a8d82',
+    color: '#75665f',
     fontSize: 12,
-    marginTop: 14,
+    fontWeight: '600',
     textAlign: 'center',
   },
 });

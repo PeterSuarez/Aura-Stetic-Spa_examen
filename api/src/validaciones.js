@@ -6,17 +6,6 @@ const HORARIOS = ['08:00','09:00','10:00','11:00','12:00','14:00','15:00','16:00
 const BANCOS_ECUADOR = [
   'Banco Pichincha',
   'Banco de Guayaquil',
-  'Banco del Pacífico',
-  'Banco Produbanco',
-  'Banco Internacional',
-  'Banco Bolivariano',
-  'Banco del Austro',
-  'Banco General Rumiñahui',
-  'Banco de Machala',
-  'Banco Comercial de Manabí',
-  'Banco de Loja',
-  'Banco Solidario',
-  'Banco D-Miro',
 ];
 
 // Devuelve la fecha local de hoy como AAAA-MM-DD.
@@ -71,6 +60,8 @@ function validarReserva(reserva = {}, hoy = new Date()) {
     errores.push('La fecha no es válida.');
   } else if (datos.fecha && datos.fecha < fechaDeHoy(hoy)) {
     errores.push('La fecha no puede estar en el pasado.');
+  } else if (datos.fecha === fechaDeHoy(hoy) && hoy.getHours() >= 17) {
+    errores.push('Después de las 5:00 p. m., las reservas deben ser para otro día.');
   }
   if (!datos.fecha) {
     errores.push('Debe elegir una fecha.');

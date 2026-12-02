@@ -21,7 +21,8 @@ app.get('/api/reservas/disponibilidad', async (req, res) => {
   }
 
   try {
-    return res.json({ ocupados: await db.horariosOcupados(fecha) });
+    const ocupados = await db.horariosOcupados(fecha);
+    return res.json({ ocupados });
   } catch (error) {
     console.error('Error al consultar disponibilidad:', error);
     return res.status(500).json({ errores: ['No se pudo consultar la disponibilidad.'] });

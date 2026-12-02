@@ -5,6 +5,14 @@ export function fechaHoy(): string {
   return `${hoy.getFullYear()}-${mes}-${dia}`;
 }
 
+export function fechaMinimaReserva(ahora: Date = new Date()): string {
+  const minimo = new Date(ahora);
+  if (ahora.getHours() >= 17) minimo.setDate(minimo.getDate() + 1);
+  const mes = String(minimo.getMonth() + 1).padStart(2, '0');
+  const dia = String(minimo.getDate()).padStart(2, '0');
+  return `${minimo.getFullYear()}-${mes}-${dia}`;
+}
+
 export function horaYaPaso(fecha: string, hora: string, ahora: Date = new Date()): boolean {
   if (fecha !== fechaHoy()) return false;
   if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(hora)) return false;

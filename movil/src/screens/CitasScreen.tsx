@@ -1,7 +1,22 @@
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { ESTADOS, NOMBRES_ESTADO } from '../datos';
-import { horaBonita } from '../fechas';
+import { LinearGradient } from 'expo-linear-gradient';
+import {
+  ActivityIndicator,
+  Image,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+} from 'react-native';
+import { ESTADOS, NOMBRES_ESTADO, SERVICIOS } from '../datos';
+import { fechaBonita, horaBonita } from '../fechas';
 import type { EstadoReserva, Reserva } from '../types';
+
+const formatoPrecio = new Intl.NumberFormat('es-EC', {
+  style: 'currency',
+  currency: 'USD',
+  maximumFractionDigits: 0,
+});
 
 type Props = {
   styles: Record<string, any>;
@@ -31,36 +46,71 @@ export function CitasScreen({
   onCerrarSesion,
   soloLectura,
 }: Props) {
+  const conteos: Record<EstadoReserva | 'todas', number> = {
+    todas: citas.length,
+    pendiente: citas.filter((c) => (c.estado || 'pendiente') === 'pendiente').length,
+    confirmada: citas.filter((c) => c.estado === 'confirmada').length,
+    atendida: citas.filter((c) => c.estado === 'atendida').length,
+    cancelada: citas.filter((c) => c.estado === 'cancelada').length,
+  };
+
   return (
     <>
-      {/* CABECERA */}
-      <View style={e.cabecera}>
-        <View style={e.cabeceraTexto}>
-          <Text style={e.marca}>AURA STETIC SPA</Text>
-          <Text style={e.titulo}>
-            {soloLectura ? 'Mis citas' : 'Citas registradas'}
-          </Text>
-          <Text style={e.subtitulo}>
-            {citasVisibles.length} cita(s) · {citas.length} en total
-          </Text>
+      {/* CABECERA HERO */}
+      <LinearGradient
+        colors={['#6e473d', '#8a5d50', '#a97964']}
+        start={{ x: 0, y: 0 }}
+        end={{ x: 1, y: 1 }}
+        style={e.hero}
+      >
+        <View style={e.heroTop}>
+          <View style={e.heroMarcaPill}>
+            <Text style={e.heroMarca}>AURA STETIC SPA</Text>
+          </View>
+          <View style={e.heroAcciones}>
+            <Pressable
+              accessibilityRole="button"
+              style={({ pressed }) => [e.heroBtn, pressed && e.presionado]}
+              onPress={onCargar}
+            >
+              <Text style={e.heroBtnTexto}>Actualizar</Text>
+            </Pressable>
+            <Pressable
+              accessibilityRole="button"
+              style={({ pressed }) => [e.heroBtnSec, pressed && e.presionado]}
+              onPress={onCerrarSesion}
+            >
+              <Text style={e.heroBtnSecTexto}>Salir</Text>
+            </Pressable>
+          </View>
         </View>
-        <View style={e.accionesCabecera}>
-          <Pressable
-            accessibilityRole="button"
-            style={({ pressed }) => [e.recargar, pressed && e.presionado]}
-            onPress={onCargar}
-          >
-            <Text style={e.recargarTexto}>↻ Actualizar</Text>
-          </Pressable>
-          <Pressable
-            accessibilityRole="button"
-            style={({ pressed }) => [e.cerrarSesion, pressed && e.presionado]}
-            onPress={onCerrarSesion}
-          >
-            <Text style={e.cerrarSesionTexto}>Cerrar sesión</Text>
-          </Pressable>
+
+        <Text style={e.heroTitulo}>
+          {soloLectura ? 'Mis citas' : 'Agenda de citas'}
+        </Text>
+        <Text style={e.heroSubtitulo}>
+          {soloLectura
+            ? 'Consulta el estado y los detalles de tus reservas.'
+            : 'Administra las solicitudes, confirma horarios y revisa depósitos.'}
+        </Text>
+
+        <View style={e.statsFila}>
+          <View style={e.statBox}>
+            <Text style={e.statNumero}>{conteos.pendiente}</Text>
+            <Text style={e.statEtiqueta}>Pendientes</Text>
+          </View>
+          <View style={e.statDivisor} />
+          <View style={e.statBox}>
+            <Text style={e.statNumero}>{conteos.confirmada}</Text>
+            <Text style={e.statEtiqueta}>Confirmadas</Text>
+          </View>
+          <View style={e.statDivisor} />
+          <View style={e.statBox}>
+            <Text style={e.statNumero}>{conteos.atendida}</Text>
+            <Text style={e.statEtiqueta}>Atendidas</Text>
+          </View>
         </View>
-      </View>
+      </LinearGradient>
 
       {/* FILTROS */}
       <ScrollView
@@ -71,6 +121,7 @@ export function CitasScreen({
       >
         {(['todas', ...ESTADOS] as const).map((estado) => {
           const activo = filtroEstado === estado;
+          const etiqueta = estado === 'todas' ? 'Todas' : NOMBRES_ESTADO[estado];
           return (
             <Pressable
               key={estado}
@@ -82,7 +133,7 @@ export function CitasScreen({
               onPress={() => onFiltro(estado)}
             >
               <Text style={[e.filtroTexto, activo && e.filtroTextoActivo]}>
-                {estado === 'todas' ? 'Todas' : NOMBRES_ESTADO[estado]}
+                {etiqueta} ({conteos[estado]})
               </Text>
             </Pressable>
           );
@@ -92,10 +143,12 @@ export function CitasScreen({
       {/* LISTA */}
       {cargandoCitas ? (
         <View style={e.estadoCaja}>
+          <ActivityIndicator size="small" color="#8a5d50" />
           <Text style={e.estadoLista}>Cargando citas…</Text>
         </View>
       ) : errorCitas ? (
         <View style={e.errorLista}>
+          <Text style={e.errorTitulo}>No pudimos cargar las citas</Text>
           <Text style={e.errorTexto}>{errorCitas}</Text>
           <Pressable
             accessibilityRole="button"
@@ -107,105 +160,162 @@ export function CitasScreen({
         </View>
       ) : citasVisibles.length === 0 ? (
         <View style={e.estadoCaja}>
+          <Text style={e.estadoTitulo}>
+            {citas.length ? 'Sin resultados en este filtro' : 'Aún no hay citas'}
+          </Text>
           <Text style={e.estadoLista}>
             {citas.length
-              ? 'No hay citas con este estado.'
-              : 'Todavía no hay citas registradas.'}
+              ? 'Prueba seleccionando otro estado arriba.'
+              : 'Cuando se registre una reserva aparecerá aquí.'}
           </Text>
         </View>
       ) : (
         citasVisibles.map((cita) => {
           const estadoActual = (cita.estado || 'pendiente') as EstadoReserva;
           const color = COLOR_ESTADO[estadoActual] ?? COLOR_ESTADO_DEFECTO;
+          const servicioInfo = SERVICIOS.find((s) => s.nombre === cita.servicio);
+          const fechaTexto = cita.fecha ? fechaBonita(cita.fecha) : 'Fecha pendiente';
 
           return (
             <View key={cita.id} style={e.citaCard}>
               <View style={[e.citaBarra, { backgroundColor: color.texto }]} />
 
               <View style={e.citaContenido}>
+                {/* Cabecera: Nombre, ID y Estado */}
                 <View style={e.citaCabecera}>
-                  <Text style={e.citaNombre} numberOfLines={2}>
-                    {cita.nombre}
-                  </Text>
-                  <Text style={e.citaId}>#{cita.id}</Text>
+                  <View style={e.citaTituloGrupo}>
+                    <Text style={e.citaNombre} numberOfLines={2}>
+                      {cita.nombre}
+                    </Text>
+                    <Text style={e.citaId}>Reserva #{cita.id}</Text>
+                  </View>
+                  <View style={[e.insignia, { backgroundColor: color.fondo }]}>
+                    <View
+                      style={[e.insigniaPunto, { backgroundColor: color.texto }]}
+                    />
+                    <Text style={[e.insigniaTexto, { color: color.texto }]}>
+                      {NOMBRES_ESTADO[estadoActual]}
+                    </Text>
+                  </View>
                 </View>
 
-                <View style={[e.insignia, { backgroundColor: color.fondo }]}>
-                  <Text style={[e.insigniaTexto, { color: color.texto }]}>
-                    {NOMBRES_ESTADO[estadoActual]}
-                  </Text>
-                </View>
-
-                <Text style={e.citaServicio}>{cita.servicio}</Text>
-
-                <View style={e.citaDatos}>
-                  <Text style={e.citaDetalle}>
-                    📅 {cita.fecha || 'Fecha pendiente'}
-                    {cita.hora ? ` · ${horaBonita(cita.hora)}` : ''}
-                  </Text>
-                  {!soloLectura && cita.telefono ? (
-                    <Text style={e.citaDetalle}>📞 {cita.telefono}</Text>
+                {/* Tratamiento */}
+                <View style={e.servicioBox}>
+                  {servicioInfo ? (
+                    <Image
+                      source={servicioInfo.imagen}
+                      style={e.servicioImg}
+                      resizeMode="cover"
+                    />
+                  ) : null}
+                  <View style={e.servicioTextoBox}>
+                    <Text style={e.servicioLabel}>TRATAMIENTO</Text>
+                    <Text style={e.citaServicio}>{cita.servicio}</Text>
+                  </View>
+                  {servicioInfo ? (
+                    <Text style={e.servicioPrecio}>
+                      {formatoPrecio.format(servicioInfo.precio)}
+                    </Text>
                   ) : null}
                 </View>
 
-                        {!soloLectura && cita.notas ? (
+                {/* Fecha, hora y teléfono */}
+                <View style={e.detallesGrid}>
+                  <View style={e.detalleItem}>
+                    <Text style={e.detalleEtiqueta}>FECHA Y HORA</Text>
+                    <Text style={e.detalleValor}>
+                      {fechaTexto}
+                      {cita.hora ? ` · ${horaBonita(cita.hora)}` : ''}
+                    </Text>
+                  </View>
+                  {!soloLectura && cita.telefono ? (
+                    <View style={e.detalleItem}>
+                      <Text style={e.detalleEtiqueta}>TELÉFONO</Text>
+                      <Text style={e.detalleValor}>{cita.telefono}</Text>
+                    </View>
+                  ) : null}
+                </View>
+
+                {/* Notas */}
+                {!soloLectura && cita.notas ? (
                   <View style={e.citaNotaCaja}>
+                    <Text style={e.notaEtiqueta}>NOTA DEL CLIENTE</Text>
                     <Text style={e.citaNota}>{cita.notas}</Text>
                   </View>
                 ) : null}
 
-                {!soloLectura && (cita.numeroComprobante || cita.banco || cita.fechaDeposito) ? (
+                {/* Comprobante de depósito */}
+                {!soloLectura &&
+                (cita.numeroComprobante || cita.banco || cita.fechaDeposito) ? (
                   <View style={e.comprobanteCaja}>
-                    <Text style={e.etiquetaEstado}>DATOS DEL DEPÓSITO</Text>
-                    {cita.numeroComprobante ? (
-                      <Text style={e.citaDetalle}>Comprobante: {cita.numeroComprobante}</Text>
-                    ) : null}
+                    <Text style={e.comprobanteTitulo}>DATOS DEL DEPÓSITO</Text>
                     {cita.banco ? (
-                      <Text style={e.citaDetalle}>Banco: {cita.banco}</Text>
+                      <View style={e.comprobanteFila}>
+                        <Text style={e.comprobanteClave}>Banco</Text>
+                        <Text style={e.comprobanteValor}>{cita.banco}</Text>
+                      </View>
+                    ) : null}
+                    {cita.numeroComprobante ? (
+                      <View style={e.comprobanteFila}>
+                        <Text style={e.comprobanteClave}>Comprobante</Text>
+                        <Text style={e.comprobanteValor}>
+                          {cita.numeroComprobante}
+                        </Text>
+                      </View>
                     ) : null}
                     {cita.fechaDeposito ? (
-                      <Text style={e.citaDetalle}>Fecha: {cita.fechaDeposito}</Text>
+                      <View style={e.comprobanteFila}>
+                        <Text style={e.comprobanteClave}>Fecha depósito</Text>
+                        <Text style={e.comprobanteValor}>
+                          {fechaBonita(cita.fechaDeposito)}
+                        </Text>
+                      </View>
                     ) : null}
                   </View>
                 ) : null}
 
+                {/* Acciones admin */}
                 {!soloLectura ? (
-                  <>
-                    <Text style={e.etiquetaEstado}>CAMBIAR ESTADO</Text>
+                  <View style={e.adminSeccion}>
+                    <Text style={e.etiquetaEstado}>ACTUALIZAR ESTADO</Text>
                     <View style={e.estadosFila}>
-                  {ESTADOS.map((estado) => {
-                    const activo = estadoActual === estado;
-                    return (
-                      <Pressable
-                        key={estado}
-                        style={({ pressed }) => [
-                          e.estadoBoton,
-                          activo && e.estadoBotonActivo,
-                          pressed && e.presionado,
-                        ]}
-                        onPress={() => onCambiarEstado(cita, estado)}
-                      >
-                        <Text
-                          style={[
-                            e.estadoBotonTexto,
-                            activo && e.estadoBotonTextoActivo,
-                          ]}
-                        >
-                          {NOMBRES_ESTADO[estado]}
-                        </Text>
-                      </Pressable>
-                    );
-                  })}
+                      {ESTADOS.map((estado) => {
+                        const activo = estadoActual === estado;
+                        return (
+                          <Pressable
+                            key={estado}
+                            disabled={activo}
+                            style={({ pressed }) => [
+                              e.estadoBoton,
+                              activo && e.estadoBotonActivo,
+                              pressed && !activo && e.presionado,
+                            ]}
+                            onPress={() => onCambiarEstado(cita, estado)}
+                          >
+                            <Text
+                              style={[
+                                e.estadoBotonTexto,
+                                activo && e.estadoBotonTextoActivo,
+                              ]}
+                            >
+                              {NOMBRES_ESTADO[estado]}
+                            </Text>
+                          </Pressable>
+                        );
+                      })}
                     </View>
 
                     <Pressable
                       accessibilityRole="button"
-                      style={({ pressed }) => [e.eliminarBoton, pressed && e.presionado]}
+                      style={({ pressed }) => [
+                        e.eliminarBoton,
+                        pressed && e.presionado,
+                      ]}
                       onPress={() => onEliminar(cita)}
                     >
                       <Text style={e.eliminarTexto}>Eliminar cita</Text>
                     </Pressable>
-                  </>
+                  </View>
                 ) : null}
               </View>
             </View>
@@ -217,224 +327,399 @@ export function CitasScreen({
 }
 
 const COLOR = {
-  fondo: '#FBF6F2',
-  tarjeta: '#FFFFFF',
-  principal: '#B76E79',
-  principalSuave: '#F6E7E9',
-  texto: '#3B2A2E',
-  textoSuave: '#7A6A6E',
-  borde: '#EBDDD9',
-  peligro: '#C0392B',
-  peligroSuave: '#FBEAE8',
+  fondo: '#f7f1eb',
+  fondoSuave: '#fbf6f1',
+  tarjeta: '#ffffff',
+  principal: '#8a5d50',
+  principalOscuro: '#5e4038',
+  principalSuave: '#f4e8de',
+  acento: '#b48a78',
+  texto: '#46372f',
+  textoSuave: '#8e7f77',
+  borde: '#eadfd6',
+  peligro: '#b5413b',
+  peligroSuave: '#fdf0ef',
 };
 
-// Colores por estado. Si tus estados tienen otros nombres, ajusta las claves.
-const COLOR_ESTADO_DEFECTO = { fondo: '#F6E7E9', texto: '#B76E79' };
-const COLOR_ESTADO: Record<string, { fondo: string; texto: string }> = {
-  pendiente: { fondo: '#FFF3D6', texto: '#B7791F' },
-  confirmada: { fondo: '#DFF3E4', texto: '#2F855A' },
-  completada: { fondo: '#E0ECF9', texto: '#2B6CB0' },
-  cancelada: { fondo: '#FBEAE8', texto: '#C0392B' },
-};
-
-const sombra = {
-  shadowColor: '#3B2A2E',
-  shadowOffset: { width: 0, height: 4 },
-  shadowOpacity: 0.08,
-  shadowRadius: 12,
-  elevation: 3,
+const COLOR_ESTADO_DEFECTO = { fondo: '#f4e8de', texto: '#8a5d50' };
+const COLOR_ESTADO: Record<EstadoReserva, { fondo: string; texto: string }> = {
+  pendiente: { fondo: '#fdf3dc', texto: '#a36a19' },
+  confirmada: { fondo: '#e5f2e6', texto: '#2f6f44' },
+  atendida: { fondo: '#e6eff8', texto: '#2d5f8b' },
+  cancelada: { fondo: '#fcedec', texto: '#b5413b' },
 };
 
 const e = StyleSheet.create({
-  presionado: { opacity: 0.85, transform: [{ scale: 0.98 }] },
+  presionado: { opacity: 0.84 },
 
-  // Cabecera
-  cabecera: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: 12,
+  // Hero cabecera
+  hero: {
+    borderRadius: 22,
     marginBottom: 16,
+    padding: 20,
+    shadowColor: '#5c4037',
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 0.14,
+    shadowRadius: 16,
+    elevation: 4,
   },
-  cabeceraTexto: { flex: 1 },
-  marca: {
-    color: COLOR.principal,
-    fontSize: 12,
-    letterSpacing: 3,
-    fontWeight: '700',
-    marginBottom: 4,
+  heroTop: {
+    alignItems: 'center',
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    marginBottom: 14,
   },
-  titulo: {
-    color: COLOR.texto,
-    fontSize: 26,
-    fontWeight: '800',
-    marginBottom: 2,
-  },
-  subtitulo: { color: COLOR.textoSuave, fontSize: 13 },
-  accionesCabecera: { alignItems: 'flex-end', gap: 8 },
-  recargar: {
-    backgroundColor: COLOR.principalSuave,
-    paddingVertical: 10,
-    paddingHorizontal: 16,
+  heroMarcaPill: {
+    backgroundColor: 'rgba(255, 255, 255, 0.16)',
+    borderColor: 'rgba(255, 255, 255, 0.25)',
     borderRadius: 999,
+    borderWidth: 1,
+    paddingHorizontal: 11,
+    paddingVertical: 4,
   },
-  recargarTexto: { color: COLOR.principal, fontWeight: '700', fontSize: 13 },
-  cerrarSesion: {
-    paddingHorizontal: 8,
+  heroMarca: {
+    color: '#faefe7',
+    fontSize: 10,
+    fontWeight: '700',
+    letterSpacing: 1.3,
+  },
+  heroAcciones: {
+    flexDirection: 'row',
+    gap: 8,
+  },
+  heroBtn: {
+    backgroundColor: 'rgba(255, 255, 255, 0.22)',
+    borderRadius: 999,
+    paddingHorizontal: 12,
     paddingVertical: 6,
   },
-  cerrarSesionTexto: { color: '#9a6868', fontSize: 12, fontWeight: '700' },
+  heroBtnTexto: {
+    color: '#ffffff',
+    fontSize: 12,
+    fontWeight: '700',
+  },
+  heroBtnSec: {
+    borderColor: 'rgba(255, 255, 255, 0.35)',
+    borderRadius: 999,
+    borderWidth: 1,
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+  },
+  heroBtnSecTexto: {
+    color: '#faefe7',
+    fontSize: 12,
+    fontWeight: '600',
+  },
+  heroTitulo: {
+    color: '#ffffff',
+    fontFamily: 'serif',
+    fontSize: 28,
+    fontWeight: '700',
+  },
+  heroSubtitulo: {
+    color: 'rgba(255, 246, 240, 0.88)',
+    fontSize: 13,
+    lineHeight: 19,
+    marginTop: 4,
+  },
+  statsFila: {
+    alignItems: 'center',
+    backgroundColor: 'rgba(255, 255, 255, 0.14)',
+    borderRadius: 14,
+    flexDirection: 'row',
+    marginTop: 16,
+    paddingVertical: 10,
+  },
+  statBox: {
+    alignItems: 'center',
+    flex: 1,
+  },
+  statNumero: {
+    color: '#ffffff',
+    fontSize: 18,
+    fontWeight: '800',
+  },
+  statEtiqueta: {
+    color: '#f5e4da',
+    fontSize: 11,
+    marginTop: 2,
+  },
+  statDivisor: {
+    backgroundColor: 'rgba(255, 255, 255, 0.22)',
+    height: 24,
+    width: 1,
+  },
 
   // Filtros
-  filtrosScroll: { flexGrow: 0, marginBottom: 18 },
+  filtrosScroll: { flexGrow: 0, marginBottom: 16 },
   filtros: { gap: 8, paddingRight: 8 },
   filtro: {
-    paddingVertical: 9,
-    paddingHorizontal: 16,
-    borderRadius: 999,
     backgroundColor: COLOR.tarjeta,
-    borderWidth: 1,
     borderColor: COLOR.borde,
+    borderRadius: 999,
+    borderWidth: 1,
+    paddingHorizontal: 14,
+    paddingVertical: 8,
   },
   filtroActivo: {
     backgroundColor: COLOR.principal,
     borderColor: COLOR.principal,
   },
-  filtroTexto: { color: COLOR.textoSuave, fontWeight: '600', fontSize: 13 },
-  filtroTextoActivo: { color: '#FFFFFF', fontWeight: '700' },
+  filtroTexto: { color: COLOR.textoSuave, fontSize: 13, fontWeight: '600' },
+  filtroTextoActivo: { color: '#ffffff', fontWeight: '700' },
 
-  // Estados de la lista
+  // Estados de lista
   estadoCaja: {
-    backgroundColor: COLOR.tarjeta,
-    borderRadius: 18,
-    padding: 28,
     alignItems: 'center',
-    borderWidth: 1,
+    backgroundColor: COLOR.tarjeta,
     borderColor: COLOR.borde,
+    borderRadius: 20,
+    borderWidth: 1,
+    gap: 8,
+    padding: 28,
+  },
+  estadoTitulo: {
+    color: COLOR.principalOscuro,
+    fontFamily: 'serif',
+    fontSize: 17,
+    fontWeight: '700',
   },
   estadoLista: {
     color: COLOR.textoSuave,
-    fontSize: 14,
+    fontSize: 13,
+    lineHeight: 19,
     textAlign: 'center',
   },
   errorLista: {
-    backgroundColor: COLOR.peligroSuave,
-    borderRadius: 18,
-    padding: 20,
     alignItems: 'center',
+    backgroundColor: COLOR.peligroSuave,
+    borderColor: '#f1cbc8',
+    borderRadius: 20,
     borderWidth: 1,
-    borderColor: '#F0C8C3',
+    padding: 22,
+  },
+  errorTitulo: {
+    color: COLOR.peligro,
+    fontSize: 15,
+    fontWeight: '700',
+    marginBottom: 4,
   },
   errorTexto: {
     color: COLOR.peligro,
-    fontSize: 14,
+    fontSize: 13,
+    marginBottom: 14,
     textAlign: 'center',
-    marginBottom: 12,
   },
   botonReintentar: {
     backgroundColor: COLOR.peligro,
-    paddingVertical: 10,
-    paddingHorizontal: 20,
     borderRadius: 999,
+    paddingHorizontal: 20,
+    paddingVertical: 10,
   },
-  botonReintentarTexto: { color: '#FFFFFF', fontWeight: '700', fontSize: 13 },
+  botonReintentarTexto: { color: '#ffffff', fontSize: 13, fontWeight: '700' },
 
   // Tarjeta de cita
   citaCard: {
-    flexDirection: 'row',
     backgroundColor: COLOR.tarjeta,
-    borderRadius: 20,
-    overflow: 'hidden',
-    marginBottom: 16,
-    borderWidth: 1,
     borderColor: COLOR.borde,
-    ...sombra,
+    borderRadius: 20,
+    borderWidth: 1,
+    flexDirection: 'row',
+    marginBottom: 14,
+    overflow: 'hidden',
+    shadowColor: '#5c4037',
+    shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: 0.06,
+    shadowRadius: 14,
+    elevation: 2,
   },
-  citaBarra: { width: 6 },
+  citaBarra: { width: 5 },
   citaContenido: { flex: 1, padding: 16 },
   citaCabecera: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
     alignItems: 'flex-start',
-    gap: 8,
-    marginBottom: 8,
+    flexDirection: 'row',
+    gap: 10,
+    justifyContent: 'space-between',
+    marginBottom: 12,
   },
+  citaTituloGrupo: { flex: 1 },
   citaNombre: {
-    flex: 1,
-    color: COLOR.texto,
-    fontSize: 18,
+    color: COLOR.principalOscuro,
+    fontFamily: 'serif',
+    fontSize: 19,
+    fontWeight: '700',
+  },
+  citaId: {
+    color: COLOR.textoSuave,
+    fontSize: 12,
+    fontWeight: '600',
+    marginTop: 2,
+  },
+  insignia: {
+    alignItems: 'center',
+    borderRadius: 999,
+    flexDirection: 'row',
+    gap: 6,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+  },
+  insigniaPunto: {
+    borderRadius: 3,
+    height: 6,
+    width: 6,
+  },
+  insigniaTexto: { fontSize: 11, fontWeight: '800' },
+
+  // Tratamiento dentro de la cita
+  servicioBox: {
+    alignItems: 'center',
+    backgroundColor: COLOR.fondoSuave,
+    borderColor: '#ede0d5',
+    borderRadius: 14,
+    borderWidth: 1,
+    flexDirection: 'row',
+    gap: 10,
+    marginBottom: 12,
+    padding: 10,
+  },
+  servicioImg: {
+    borderRadius: 10,
+    height: 44,
+    width: 44,
+  },
+  servicioTextoBox: { flex: 1 },
+  servicioLabel: {
+    color: COLOR.acento,
+    fontSize: 10,
+    fontWeight: '800',
+    letterSpacing: 0.9,
+  },
+  citaServicio: {
+    color: COLOR.principalOscuro,
+    fontSize: 14,
+    fontWeight: '700',
+    marginTop: 1,
+  },
+  servicioPrecio: {
+    color: COLOR.principal,
+    fontSize: 14,
     fontWeight: '800',
   },
-  citaId: { color: COLOR.textoSuave, fontSize: 13, fontWeight: '600' },
-  insignia: {
-    alignSelf: 'flex-start',
-    paddingVertical: 4,
-    paddingHorizontal: 12,
-    borderRadius: 999,
-    marginBottom: 10,
+
+  // Detalles fecha y teléfono
+  detallesGrid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 12,
   },
-  insigniaTexto: { fontSize: 12, fontWeight: '800', letterSpacing: 0.5 },
-  citaServicio: {
-    color: COLOR.principal,
-    fontSize: 15,
-    fontWeight: '700',
-    marginBottom: 6,
+  detalleItem: {
+    flexGrow: 1,
+    minWidth: '45%',
   },
-  citaDatos: { gap: 3 },
-  citaDetalle: { color: COLOR.texto, fontSize: 14, lineHeight: 20 },
-  citaNotaCaja: {
-    backgroundColor: COLOR.fondo,
-    borderRadius: 12,
-    padding: 10,
-    marginTop: 10,
-  },
-  citaNota: {
+  detalleEtiqueta: {
     color: COLOR.textoSuave,
-    fontSize: 13,
-    lineHeight: 19,
-    fontStyle: 'italic',
+    fontSize: 10,
+    fontWeight: '800',
+    letterSpacing: 0.8,
+    marginBottom: 2,
   },
-  comprobanteCaja: { marginTop: 4 },
-  comprobanteImagen: {
-    width: '100%',
-    height: 180,
-    borderRadius: 12,
+  detalleValor: {
+    color: COLOR.texto,
+    fontSize: 13,
+    fontWeight: '600',
   },
 
-  // Cambiar estado
+  // Nota
+  citaNotaCaja: {
+    backgroundColor: COLOR.fondoSuave,
+    borderLeftColor: COLOR.acento,
+    borderLeftWidth: 3,
+    borderRadius: 10,
+    marginTop: 12,
+    padding: 10,
+  },
+  notaEtiqueta: {
+    color: COLOR.acento,
+    fontSize: 10,
+    fontWeight: '800',
+    letterSpacing: 0.8,
+    marginBottom: 3,
+  },
+  citaNota: {
+    color: COLOR.texto,
+    fontSize: 13,
+    lineHeight: 18,
+  },
+
+  // Comprobante
+  comprobanteCaja: {
+    backgroundColor: '#fcf9f6',
+    borderColor: COLOR.borde,
+    borderRadius: 12,
+    borderWidth: 1,
+    gap: 5,
+    marginTop: 12,
+    padding: 12,
+  },
+  comprobanteTitulo: {
+    color: COLOR.principal,
+    fontSize: 10,
+    fontWeight: '800',
+    letterSpacing: 1,
+    marginBottom: 3,
+  },
+  comprobanteFila: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    gap: 8,
+  },
+  comprobanteClave: {
+    color: COLOR.textoSuave,
+    fontSize: 12,
+  },
+  comprobanteValor: {
+    color: COLOR.texto,
+    fontSize: 12,
+    fontWeight: '700',
+  },
+
+  // Admin acciones
+  adminSeccion: {
+    borderTopColor: '#f0e7df',
+    borderTopWidth: 1,
+    marginTop: 14,
+    paddingTop: 12,
+  },
   etiquetaEstado: {
     color: COLOR.textoSuave,
-    fontSize: 11,
-    letterSpacing: 1.5,
-    fontWeight: '700',
-    marginTop: 16,
+    fontSize: 10,
+    fontWeight: '800',
+    letterSpacing: 1.1,
     marginBottom: 8,
   },
-  estadosFila: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  estadosFila: { flexDirection: 'row', flexWrap: 'wrap', gap: 7 },
   estadoBoton: {
-    paddingVertical: 8,
-    paddingHorizontal: 14,
+    backgroundColor: COLOR.tarjeta,
+    borderColor: COLOR.borde,
     borderRadius: 999,
     borderWidth: 1,
-    borderColor: COLOR.borde,
-    backgroundColor: COLOR.tarjeta,
+    paddingHorizontal: 12,
+    paddingVertical: 7,
   },
   estadoBotonActivo: {
     backgroundColor: COLOR.principal,
     borderColor: COLOR.principal,
   },
-  estadoBotonTexto: { color: COLOR.textoSuave, fontSize: 13, fontWeight: '600' },
-  estadoBotonTextoActivo: { color: '#FFFFFF', fontWeight: '700' },
-
-  // Eliminar
+  estadoBotonTexto: { color: COLOR.textoSuave, fontSize: 12, fontWeight: '600' },
+  estadoBotonTextoActivo: { color: '#ffffff', fontWeight: '700' },
   eliminarBoton: {
-    marginTop: 16,
-    paddingVertical: 11,
-    borderRadius: 999,
     alignItems: 'center',
-    borderWidth: 1.5,
-    borderColor: COLOR.peligro,
     backgroundColor: COLOR.peligroSuave,
+    borderColor: '#f1cbc8',
+    borderRadius: 12,
+    borderWidth: 1,
+    marginTop: 12,
+    paddingVertical: 10,
   },
-  eliminarTexto: { color: COLOR.peligro, fontWeight: '700', fontSize: 14 },
+  eliminarTexto: { color: COLOR.peligro, fontSize: 13, fontWeight: '700' },
 });

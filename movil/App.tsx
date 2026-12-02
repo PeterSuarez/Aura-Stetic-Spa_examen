@@ -13,10 +13,11 @@ import {
   View,
 } from 'react-native';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
+import { NOMBRES_ESTADO } from './src/datos';
 import {
   fechaBonita,
   fechaDesdeTexto,
-  fechaHoy,
+  fechaMinimaReserva,
   horaBonita,
   horaYaPaso,
 } from './src/fechas';
@@ -74,7 +75,7 @@ export default function App() {
   const [errorCitas, setErrorCitas] = useState('');
   const [horariosOcupados, setHorariosOcupados] = useState<string[]>([]);
 
-  const minimo = fechaHoy();
+  const minimo = fechaMinimaReserva();
 
   const resumen = useMemo(() => {
     const lineas = ['Hola Aura Stetic Spa, quisiera reservar una cita.', ''];
@@ -208,33 +209,51 @@ export default function App() {
   };
 
   const cambiarEstadoCita = async (cita: Reserva, estado: EstadoReserva) => {
-    try {
-      const respuesta = await fetch(`${API_URL}/${cita.id}/estado`, {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ estado }),
-      });
-      const contenido = await respuesta.json().catch(() => null);
-      if (!respuesta.ok) {
-        throw crearErrorRespuesta(
-          respuesta.status,
-          contenido,
-          'No se pudo actualizar el estado de la cita.',
+    const estadoActual = (cita.estado || 'pendiente') as EstadoReserva;
+    if (estadoActual === estado) return;
+
+    const nombreEstado = NOMBRES_ESTADO[estado];
+    const mensaje = `¿Cambiar el estado de la cita de ${cita.nombre} a "${nombreEstado}"?`;
+
+    const actualizar = async () => {
+      try {
+        const respuesta = await fetch(`${API_URL}/${cita.id}/estado`, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ estado }),
+        });
+        const contenido = await respuesta.json().catch(() => null);
+        if (!respuesta.ok) {
+          throw crearErrorRespuesta(
+            respuesta.status,
+            contenido,
+            'No se pudo actualizar el estado de la cita.',
+          );
+        }
+        setCitas((actuales) =>
+          actuales.map((item) => item.id === cita.id ? { ...item, estado } : item),
+        );
+      } catch (e) {
+        const detalle = mensajeErrorConexion(e);
+        const codigo = e instanceof ErrorApi ? e.status : 0;
+        Alert.alert(
+          'No se pudo actualizar',
+          codigo === 400 || codigo === 409
+            ? `Error ${codigo}: ${detalle}`
+            : detalle,
         );
       }
-      setCitas((actuales) =>
-        actuales.map((item) => item.id === cita.id ? { ...item, estado } : item),
-      );
-    } catch (e) {
-      const detalle = mensajeErrorConexion(e);
-      const estado = e instanceof ErrorApi ? e.status : 0;
-      Alert.alert(
-        'No se pudo actualizar',
-        estado === 400 || estado === 409
-          ? `Error ${estado}: ${detalle}`
-          : detalle,
-      );
+    };
+
+    if (Platform.OS === 'web') {
+      if (window.confirm(mensaje)) await actualizar();
+      return;
     }
+
+    Alert.alert('Confirmar cambio de estado', mensaje, [
+      { text: 'Cancelar', style: 'cancel' },
+      { text: 'Confirmar', onPress: () => void actualizar() },
+    ]);
   };
 
   const eliminarCita = async (cita: Reserva) => {

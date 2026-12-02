@@ -13,7 +13,7 @@ import { ActivatedRoute } from '@angular/router';
 import { finalize } from 'rxjs';
 import { ReservaApi } from '../reserva-api';
 
-const fechaNoPasada: ValidatorFn = (
+const fechaDisponible: ValidatorFn = (
   control: AbstractControl,
 ): ValidationErrors | null => {
   const valor = String(control.value ?? '');
@@ -33,10 +33,10 @@ const fechaNoPasada: ValidatorFn = (
     return { fechaInvalida: true };
   }
 
-  const hoy = new Date();
-  hoy.setHours(0, 0, 0, 0);
+  const [anioMinimo, mesMinimo, diaMinimo] = fechaMinimaReserva().split('-').map(Number);
+  const minimo = new Date(anioMinimo, mesMinimo - 1, diaMinimo);
 
-  return seleccionada < hoy ? { fechaPasada: true } : null;
+  return seleccionada < minimo ? { fechaNoDisponible: true } : null;
 };
 
 // Los mismos horarios que acepta la API (api/src/validaciones.js) y la app móvil.
@@ -44,18 +44,15 @@ const HORARIOS = ['08:00', '09:00', '10:00', '11:00', '12:00', '14:00', '15:00',
 const BANCOS_ECUADOR = [
   'Banco Pichincha',
   'Banco de Guayaquil',
-  'Banco del Pacífico',
-  'Banco Produbanco',
-  'Banco Internacional',
-  'Banco Bolivariano',
-  'Banco del Austro',
-  'Banco General Rumiñahui',
-  'Banco de Machala',
-  'Banco Comercial de Manabí',
-  'Banco de Loja',
-  'Banco Solidario',
-  'Banco D-Miro',
 ];
+
+function fechaMinimaReserva(ahora: Date = new Date()): string {
+  const minimo = new Date(ahora);
+  if (ahora.getHours() >= 17) minimo.setDate(minimo.getDate() + 1);
+  const mes = String(minimo.getMonth() + 1).padStart(2, '0');
+  const dia = String(minimo.getDate()).padStart(2, '0');
+  return `${minimo.getFullYear()}-${mes}-${dia}`;
+}
 
 function fechaLocalHoy(): string {
   const hoy = new Date();
@@ -76,7 +73,9 @@ export class ReservarComponent implements OnInit {
   private readonly ruta = inject(ActivatedRoute);
   private readonly destroyRef = inject(DestroyRef);
 
-  protected readonly minFecha = fechaLocalHoy();
+  protected get minFecha(): string {
+    return fechaMinimaReserva();
+  }
   protected readonly horarios = HORARIOS;
   protected readonly bancos = BANCOS_ECUADOR;
   protected readonly ocupados = signal<string[]>([]);
@@ -89,7 +88,7 @@ export class ReservarComponent implements OnInit {
     nombre: ['', [Validators.required, Validators.minLength(3)]],
     telefono: ['', [Validators.required, Validators.pattern(/^0\d{9}$/)]],
     servicio: ['', Validators.required],
-    fecha: ['', [Validators.required, fechaNoPasada]],
+    fecha: ['', [Validators.required, fechaDisponible]],
     hora: ['', Validators.required],
     notas: ['', Validators.maxLength(200)],
     numeroComprobante: ['', [Validators.required, Validators.maxLength(100)]],

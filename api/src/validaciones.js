@@ -8,11 +8,24 @@ const BANCOS_ECUADOR = [
   'Banco de Guayaquil',
 ];
 
-// Devuelve la fecha local de hoy como AAAA-MM-DD.
-function fechaDeHoy(hoy) {
-  const mes = String(hoy.getMonth() + 1).padStart(2, '0');
-  const dia = String(hoy.getDate()).padStart(2, '0');
-  return `${hoy.getFullYear()}-${mes}-${dia}`;
+const RELOJ_SPA = new Intl.DateTimeFormat('en-CA', {
+  timeZone: 'America/Guayaquil',
+  year: 'numeric',
+  month: '2-digit',
+  day: '2-digit',
+  hour: '2-digit',
+  minute: '2-digit',
+  hourCycle: 'h23',
+});
+
+function fechaYHoraSpa(ahora) {
+  const partes = Object.fromEntries(
+    RELOJ_SPA.formatToParts(ahora).map(({ type, value }) => [type, value]),
+  );
+  return {
+    fecha: `${partes.year}-${partes.month}-${partes.day}`,
+    hora: `${partes.hour}:${partes.minute}`,
+  };
 }
 
 // Comprueba que la fecha exista de verdad (rechaza 2026-02-30).
@@ -23,17 +36,16 @@ function fechaExiste(texto) {
   return f.getFullYear() === anio && f.getMonth() === mes - 1 && f.getDate() === dia;
 }
 
-function horaYaPaso(fecha, hora, ahora) {
-  if (fecha !== fechaDeHoy(ahora)) return false;
+function horaYaPaso(fecha, hora, ahoraSpa) {
+  if (fecha !== ahoraSpa.fecha) return false;
   if (!PATRON_HORA.test(hora)) return false;
 
-  const horaActual = String(ahora.getHours()).padStart(2, '0');
-  const minutosActuales = String(ahora.getMinutes()).padStart(2, '0');
-  return hora <= `${horaActual}:${minutosActuales}`;
+  return hora <= ahoraSpa.hora;
 }
 
 // El parámetro "hoy" permite probar la regla con una fecha fija.
 function validarReserva(reserva = {}, hoy = new Date()) {
+  const ahoraSpa = fechaYHoraSpa(hoy);
   const datos = {
     nombre: String(reserva.nombre ?? '').trim(),
     telefono: String(reserva.telefono ?? '').trim(),
@@ -58,9 +70,9 @@ function validarReserva(reserva = {}, hoy = new Date()) {
   }
   if (datos.fecha && !fechaExiste(datos.fecha)) {
     errores.push('La fecha no es válida.');
-  } else if (datos.fecha && datos.fecha < fechaDeHoy(hoy)) {
+  } else if (datos.fecha && datos.fecha < ahoraSpa.fecha) {
     errores.push('La fecha no puede estar en el pasado.');
-  } else if (datos.fecha === fechaDeHoy(hoy) && hoy.getHours() >= 17) {
+  } else if (datos.fecha === ahoraSpa.fecha && ahoraSpa.hora >= '17:00') {
     errores.push('Después de las 5:00 p. m., las reservas deben ser para otro día.');
   }
   if (!datos.fecha) {
@@ -68,7 +80,7 @@ function validarReserva(reserva = {}, hoy = new Date()) {
   }
   if (!HORARIOS.includes(datos.hora)) {
     errores.push('Debe elegir uno de los horarios disponibles.');
-  } else if (datos.fecha && horaYaPaso(datos.fecha, datos.hora, hoy)) {
+  } else if (datos.fecha && horaYaPaso(datos.fecha, datos.hora, ahoraSpa)) {
     errores.push('La hora seleccionada ya pasó.');
   }
   if (!datos.numeroComprobante) {

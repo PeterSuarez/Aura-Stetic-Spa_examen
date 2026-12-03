@@ -20,6 +20,9 @@ npx expo start --web
 **API pública:** https://aura-stetic-spa-55.onrender.com/api/reservas
 **Salud:** https://aura-stetic-spa-55.onrender.com/api/salud → `{"estado":"ok"}`
 
+La API valida las fechas y horas de reserva en la zona horaria de Portoviejo
+(`America/Guayaquil`), independientemente de la zona horaria del servidor.
+
 # Para visualizar los datos en aplicacion en citas
 Usuario: admin
 Contraseña: aura2026

@@ -132,3 +132,93 @@ test('acepta solo los bancos permitidos', () => {
   assert.equal(resultado.valido, false);
   assert.ok(resultado.errores.includes('Debe elegir uno de los bancos disponibles.'));
 });
+
+test('rechaza teléfonos que no empiezan con 09', () => {
+  const reserva = {
+    nombre: 'Ana Pérez',
+    telefono: '0891234567',
+    servicio: 'Limpieza básica',
+    fecha: '2099-12-31',
+    hora: '14:00',
+    numeroComprobante: '123456789',
+    banco: 'Banco Pichincha',
+    fechaDeposito: '2026-11-29',
+  };
+
+  const resultado = validarReserva(reserva);
+
+  assert.equal(resultado.valido, false);
+  assert.ok(resultado.errores.includes('El teléfono debe tener 10 dígitos y empezar con 09.'));
+});
+
+test('rechaza nombres que contienen números', () => {
+  const reserva = {
+    nombre: 'Ana 2érez',
+    telefono: '0991234567',
+    servicio: 'Limpieza básica',
+    fecha: '2099-12-31',
+    hora: '14:00',
+    numeroComprobante: '123456789',
+    banco: 'Banco Pichincha',
+    fechaDeposito: '2026-11-29',
+  };
+
+  const resultado = validarReserva(reserva);
+
+  assert.equal(resultado.valido, false);
+  assert.ok(resultado.errores.includes('El nombre solo puede contener letras y espacios.'));
+});
+
+test('rechaza comprobantes que contienen letras', () => {
+  const reserva = {
+    nombre: 'Ana Pérez',
+    telefono: '0991234567',
+    servicio: 'Limpieza básica',
+    fecha: '2099-12-31',
+    hora: '14:00',
+    numeroComprobante: '123ABC',
+    banco: 'Banco Pichincha',
+    fechaDeposito: '2026-11-29',
+  };
+
+  const resultado = validarReserva(reserva);
+
+  assert.equal(resultado.valido, false);
+  assert.ok(resultado.errores.includes('El número de comprobante solo puede contener números.'));
+});
+
+test('rechaza comprobantes de más de 10 dígitos', () => {
+  const reserva = {
+    nombre: 'Ana Pérez',
+    telefono: '0991234567',
+    servicio: 'Limpieza básica',
+    fecha: '2099-12-31',
+    hora: '14:00',
+    numeroComprobante: '12345678901',
+    banco: 'Banco Pichincha',
+    fechaDeposito: '2026-11-29',
+  };
+
+  const resultado = validarReserva(reserva);
+
+  assert.equal(resultado.valido, false);
+  assert.ok(resultado.errores.includes('El número de comprobante no puede superar 10 dígitos.'));
+});
+
+test('rechaza nombres de más de 25 caracteres', () => {
+  const reserva = {
+    nombre: 'Ana Pérez Nombre Demasiado Largo',
+    telefono: '0991234567',
+    servicio: 'Limpieza básica',
+    fecha: '2099-12-31',
+    hora: '14:00',
+    numeroComprobante: '123456789',
+    banco: 'Banco Pichincha',
+    fechaDeposito: '2026-11-29',
+  };
+
+  const resultado = validarReserva(reserva);
+
+  assert.equal(resultado.valido, false);
+  assert.ok(resultado.errores.includes('El nombre no puede superar 25 caracteres.'));
+});

@@ -35,8 +35,8 @@ export interface NuevaReserva {
   fechaDeposito: string;
 }
 
-export async function listarReservas(): Promise<Reserva[]> {
-  const res = await fetch(API_URL);
+export async function listarReservas(token: string): Promise<Reserva[]> {
+  const res = await fetch(API_URL, { headers: { Authorization: `Bearer ${token}` } });
   if (!res.ok) throw new Error('No se pudieron cargar las reservas');
   return res.json();
 }
@@ -54,18 +54,22 @@ export async function agregarReserva(datos: NuevaReserva): Promise<Reserva> {
   return res.json();
 }
 
-export async function eliminarReserva(id: number): Promise<void> {
-  const res = await fetch(`${API_URL}/${id}`, { method: 'DELETE' });
+export async function eliminarReserva(id: number, token: string): Promise<void> {
+  const res = await fetch(`${API_URL}/${id}`, {
+    method: 'DELETE',
+    headers: { Authorization: `Bearer ${token}` },
+  });
   if (!res.ok && res.status !== 204) throw new Error('No se pudo eliminar');
 }
 
 export async function cambiarEstadoReserva(
   id: number,
   estado: EstadoReserva,
+  token: string,
 ): Promise<void> {
   const res = await fetch(`${API_URL}/${id}/estado`, {
     method: 'PUT',
-    headers: { 'Content-Type': 'application/json' },
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
     body: JSON.stringify({ estado }),
   });
   if (!res.ok) throw new Error('No se pudo cambiar el estado');

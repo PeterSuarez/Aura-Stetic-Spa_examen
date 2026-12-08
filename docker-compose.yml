@@ -30,6 +30,8 @@ services:
       PGDATABASE: ${POSTGRES_DB:-aura_stetic}
       PGUSER: ${POSTGRES_USER:-aura_user}
       PGPASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+      ADMIN_USERNAME: ${ADMIN_USERNAME:?Set ADMIN_USERNAME in .env}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:?Set ADMIN_PASSWORD in .env}
       PGSSLMODE: disable
     ports:
       - "${API_PORT:-3000}:3000"

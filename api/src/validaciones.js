@@ -1,5 +1,7 @@
 // Reglas de validación de una reserva.
-const PATRON_TELEFONO = /^0\d{9}$/;              // 10 dígitos, inicia con 0
+const PATRON_TELEFONO = /^09\d{8}$/;             // 10 dígitos, inicia con 09
+const PATRON_NOMBRE = /^\p{L}+(?: \p{L}+)*$/u;   // Solo letras y espacios
+const PATRON_COMPROBANTE = /^\d+$/;              // Solo números
 const PATRON_FECHA = /^\d{4}-\d{2}-\d{2}$/;      // AAAA-MM-DD
 const PATRON_HORA = /^([01]\d|2[0-3]):[0-5]\d$/; // HH:MM (00:00 a 23:59)
 const HORARIOS = ['08:00','09:00','10:00','11:00','12:00','14:00','15:00','16:00','17:00'];
@@ -61,9 +63,13 @@ function validarReserva(reserva = {}, hoy = new Date()) {
 
   if (datos.nombre.length < 3) {
     errores.push('El nombre debe tener al menos 3 caracteres.');
+  } else if (datos.nombre.length > 25) {
+    errores.push('El nombre no puede superar 25 caracteres.');
+  } else if (!PATRON_NOMBRE.test(datos.nombre)) {
+    errores.push('El nombre solo puede contener letras y espacios.');
   }
   if (datos.telefono && !PATRON_TELEFONO.test(datos.telefono)) {
-    errores.push('El teléfono debe tener 10 dígitos y empezar con 0.');
+    errores.push('El teléfono debe tener 10 dígitos y empezar con 09.');
   }
   if (!datos.servicio) {
     errores.push('Debe elegir un servicio.');
@@ -85,6 +91,10 @@ function validarReserva(reserva = {}, hoy = new Date()) {
   }
   if (!datos.numeroComprobante) {
     errores.push('Debe indicar el número de comprobante.');
+  } else if (datos.numeroComprobante.length > 10) {
+    errores.push('El número de comprobante no puede superar 10 dígitos.');
+  } else if (!PATRON_COMPROBANTE.test(datos.numeroComprobante)) {
+    errores.push('El número de comprobante solo puede contener números.');
   }
   if (!datos.banco) {
     errores.push('Debe indicar el banco del depósito.');

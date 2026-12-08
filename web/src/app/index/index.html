@@ -4,7 +4,9 @@
      <img src="../img/logo.webp" alt="Aura Stetic Spa">
       <span>Aura <em style="font-style:italic;font-weight:400;">Stetic Spa</em></span>
     </a>
-    <nav class="links" id="navLinks">
+    <nav class="links" id="navLinks" aria-label="Navegación principal"
+         [class.is-open]="menuAbierto()" (click)="menuAbierto.set(false)"
+         (keydown.escape)="menuAbierto.set(false); menuToggle.focus()">
       <a href="#faciales" data-nav="faciales">Faciales</a>
       <a href="#corporales" data-nav="corporales">Corporales</a>
       <a href="#extras" data-nav="extras">Cejas &amp; Pestañas</a>
@@ -12,7 +14,9 @@
       <a href="#contacto" data-nav="contacto">Contacto</a>
     </nav>
     <a href="/reservar" class="btn btn-gold nav-cta">Reservar cita</a>
-    <button class="menu-toggle" id="menuToggle" aria-label="Menú">&#9776;</button>
+    <button #menuToggle class="menu-toggle" id="menuToggle" type="button"
+            aria-label="Menú" aria-controls="navLinks" [attr.aria-expanded]="menuAbierto()"
+            (click)="menuAbierto.set(!menuAbierto())">&#9776;</button>
   </div>
 </header>
 
@@ -26,6 +30,8 @@
       <div class="hero-cta-row">
         <a href="/reservar" class="btn btn-gold">Reservar mi cita</a>
         <a href="#faciales" class="btn btn-outline-cream">Ver tratamientos</a>
+        <a href="/dashboard" class="btn btn-outline-cream">Dashboard</a>
+
       </div>
     </div>
     <div class="hero-photo-wrap">
@@ -68,11 +74,11 @@
 
 
     <div class="filter-tabs" data-target="faciales-grid">
-      <button class="tab is-active" data-filter="all">Todos</button>
-      <button class="tab" data-filter="limpieza">Limpieza</button>
-      <button class="tab" data-filter="firmeza">Firmeza &amp; Anti-edad</button>
-      <button class="tab" data-filter="manchas">Manchas</button>
-      <button class="tab" data-filter="premium">Premium Dermapen</button>
+      <button class="tab is-active" data-filter="all" aria-pressed="true">Todos</button>
+      <button class="tab" data-filter="limpieza" aria-pressed="false">Limpieza</button>
+      <button class="tab" data-filter="firmeza" aria-pressed="false">Firmeza &amp; Anti-edad</button>
+      <button class="tab" data-filter="manchas" aria-pressed="false">Manchas</button>
+      <button class="tab" data-filter="premium" aria-pressed="false">Premium Dermapen</button>
     </div>
 
     <div class="grid" id="faciales-grid">
@@ -205,11 +211,11 @@
     </div>
 
     <div class="filter-tabs" data-target="corporales-grid">
-      <button class="tab is-active" data-filter="all">Todos</button>
-      <button class="tab" data-filter="masajes">Masajes</button>
-      <button class="tab" data-filter="madera-drenaje">Maderoterapia &amp; Drenaje</button>
-      <button class="tab" data-filter="piel">Piel corporal</button>
-      <button class="tab" data-filter="reductores">Reductores &amp; Moldeadores</button>
+      <button class="tab is-active" data-filter="all" aria-pressed="true">Todos</button>
+      <button class="tab" data-filter="masajes" aria-pressed="false">Masajes</button>
+      <button class="tab" data-filter="madera-drenaje" aria-pressed="false">Maderoterapia &amp; Drenaje</button>
+      <button class="tab" data-filter="piel" aria-pressed="false">Piel corporal</button>
+      <button class="tab" data-filter="reductores" aria-pressed="false">Reductores &amp; Moldeadores</button>
     </div>
 
     <div class="grid" id="corporales-grid">
@@ -326,9 +332,9 @@
     </div>
 
     <div class="filter-tabs" data-target="extras-grid">
-      <button class="tab is-active" data-filter="all">Todos</button>
-      <button class="tab" data-filter="cejas">Cejas</button>
-      <button class="tab" data-filter="pestanas">Pestañas</button>
+      <button class="tab is-active" data-filter="all" aria-pressed="true">Todos</button>
+      <button class="tab" data-filter="cejas" aria-pressed="false">Cejas</button>
+      <button class="tab" data-filter="pestanas" aria-pressed="false">Pestañas</button>
     </div>
 
     <div class="grid-sm" id="extras-grid">

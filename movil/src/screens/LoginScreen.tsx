@@ -15,7 +15,7 @@ type Props = {
     rol: 'cliente' | 'administrador',
     usuario: string,
     contraseña: string,
-  ) => boolean;
+  ) => Promise<string | null>;
   onCancelar: () => void;
 };
 
@@ -24,19 +24,18 @@ export function LoginScreen({ onIniciarSesion, onCancelar }: Props) {
   const [usuario, setUsuario] = useState('');
   const [contraseña, setContraseña] = useState('');
   const [error, setError] = useState('');
+  const [cargando, setCargando] = useState(false);
 
-  const telefonoValido = rol === 'cliente' && /^0\d{9}$/.test(usuario.trim());
+  const telefonoValido = rol === 'cliente' && /^09\d{8}$/.test(usuario.trim());
 
-  const iniciarSesion = () => {
-    if (!onIniciarSesion(rol, usuario.trim(), contraseña)) {
-      setError(
-        rol === 'administrador'
-          ? 'Usuario o contraseña incorrectos.'
-          : 'El teléfono debe tener 10 dígitos y coincidir con una reserva.',
-      );
-      return;
+  const iniciarSesion = async () => {
+    if (cargando) return;
+    setCargando(true);
+    try {
+      setError((await onIniciarSesion(rol, usuario.trim(), contraseña)) ?? '');
+    } finally {
+      setCargando(false);
     }
-    setError('');
   };
 
   return (
@@ -77,6 +76,7 @@ export function LoginScreen({ onIniciarSesion, onCancelar }: Props) {
               pressed && styles.presionado,
             ]}
             onPress={() => {
+              if (cargando) return;
               setRol('cliente');
               setError('');
             }}
@@ -92,6 +92,7 @@ export function LoginScreen({ onIniciarSesion, onCancelar }: Props) {
               pressed && styles.presionado,
             ]}
             onPress={() => {
+              if (cargando) return;
               setRol('administrador');
               setError('');
             }}
@@ -149,7 +150,7 @@ export function LoginScreen({ onIniciarSesion, onCancelar }: Props) {
         <Pressable
           accessibilityRole="button"
           style={({ pressed }) => [styles.botonContenedor, pressed && styles.presionado]}
-          onPress={iniciarSesion}
+          onPress={() => void iniciarSesion()}
         >
           <LinearGradient
             colors={['#9e6e5c', '#7c4f42']}
@@ -158,7 +159,7 @@ export function LoginScreen({ onIniciarSesion, onCancelar }: Props) {
             style={styles.boton}
           >
             <Text style={styles.botonTexto}>
-              {rol === 'cliente' ? 'Ver mis citas' : 'Iniciar sesión'}
+              {cargando ? 'Ingresando…' : rol === 'cliente' ? 'Ver mis citas' : 'Iniciar sesión'}
             </Text>
           </LinearGradient>
         </Pressable>
@@ -170,15 +171,6 @@ export function LoginScreen({ onIniciarSesion, onCancelar }: Props) {
         >
           <Text style={styles.botonSecundarioTexto}>Volver al catálogo</Text>
         </Pressable>
-
-        {rol === 'administrador' ? (
-          <View style={styles.demoCaja}>
-            <Text style={styles.demoTitulo}>CREDENCIALES DEMO</Text>
-            <Text style={styles.demo}>
-              Usuario: admin · Contraseña: aura2026
-            </Text>
-          </View>
-        ) : null}
       </View>
     </View>
   );
@@ -359,27 +351,4 @@ const styles = StyleSheet.create({
     fontWeight: '700',
   },
   presionado: { opacity: 0.84 },
-  demoCaja: {
-    alignItems: 'center',
-    backgroundColor: '#fbf6f1',
-    borderColor: '#eadfd6',
-    borderRadius: 12,
-    borderWidth: 1,
-    marginTop: 16,
-    paddingHorizontal: 12,
-    paddingVertical: 10,
-  },
-  demoTitulo: {
-    color: '#b48a78',
-    fontSize: 10,
-    fontWeight: '800',
-    letterSpacing: 1,
-    marginBottom: 2,
-  },
-  demo: {
-    color: '#75665f',
-    fontSize: 12,
-    fontWeight: '600',
-    textAlign: 'center',
-  },
 });

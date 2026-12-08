@@ -75,7 +75,9 @@ export function ReservarScreen({
   const servicioElegido = SERVICIOS.find((s) => s.nombre === formulario.servicio);
 
   const paso1Completo =
-    formulario.nombre.trim().length >= 3 && /^0\d{9}$/.test(formulario.telefono);
+    formulario.nombre.trim().length >= 3 &&
+    /^\p{L}+(?: \p{L}+)*$/u.test(formulario.nombre.trim()) &&
+    /^09\d{8}$/.test(formulario.telefono);
   const paso2Completo = Boolean(formulario.servicio);
   const paso3Completo = Boolean(formulario.fecha && formulario.hora);
   const paso4Completo = Boolean(
@@ -182,7 +184,9 @@ export function ReservarScreen({
         <Text style={r.label}>Nombre completo</Text>
         <TextInput
           value={formulario.nombre}
-          onChangeText={(valor) => onCambiar('nombre', valor)}
+          onChangeText={(valor) =>
+            onCambiar('nombre', valor.replace(/[^\p{L} ]/gu, ''))
+          }
           style={[
             r.input,
             formulario.nombre.trim().length >= 3 && r.inputValido,
@@ -190,6 +194,7 @@ export function ReservarScreen({
           placeholder="Ej. María José Alcívar"
           placeholderTextColor="#a3968c"
           autoCapitalize="words"
+          maxLength={25}
         />
 
         <Text style={r.label}>Teléfono celular</Text>
@@ -200,7 +205,7 @@ export function ReservarScreen({
           }
           style={[
             r.input,
-            /^0\d{9}$/.test(formulario.telefono) && r.inputValido,
+            /^09\d{8}$/.test(formulario.telefono) && r.inputValido,
           ]}
           placeholder="0990000000"
           placeholderTextColor="#a3968c"
@@ -435,13 +440,17 @@ export function ReservarScreen({
             <Text style={r.label}>N.º de comprobante</Text>
             <TextInput
               value={formulario.numeroComprobante}
-              onChangeText={(valor) => onCambiar('numeroComprobante', valor.slice(0, 100))}
+              onChangeText={(valor) =>
+                onCambiar('numeroComprobante', valor.replace(/\D/g, '').slice(0, 10))
+              }
               style={[
                 r.input,
                 Boolean(formulario.numeroComprobante.trim()) && r.inputValido,
               ]}
               placeholder="Ej. 123456789"
               placeholderTextColor="#a3968c"
+              keyboardType="number-pad"
+              maxLength={10}
             />
           </View>
           <View style={r.columna}>
@@ -536,7 +545,7 @@ export function ReservarScreen({
             style={r.botonGradiente}
           >
             <Text style={r.botonTexto}>
-              {guardando ? 'Guardando tu reserva…' : 'Confirmar y enviar reserva'}
+              {guardando ? 'Guardando tu reserva…' : 'Generar reserva'}
             </Text>
           </LinearGradient>
         </Pressable>

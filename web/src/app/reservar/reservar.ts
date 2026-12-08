@@ -1,6 +1,6 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, DestroyRef, OnInit, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { Component, DestroyRef, OnInit, inject, signal } from '@angular/core';
 import {
   AbstractControl,
   FormBuilder,
@@ -13,7 +13,19 @@ import { ActivatedRoute } from '@angular/router';
 import { finalize } from 'rxjs';
 import { ReservaApi } from '../reserva-api';
 
-const fechaDisponible: ValidatorFn = (
+const HORARIOS_DISPONIBLES = [
+  '08:00',
+  '09:00',
+  '10:00',
+  '11:00',
+  '12:00',
+  '14:00',
+  '15:00',
+  '16:00',
+  '17:00',
+];
+
+const fechaNoPasada: ValidatorFn = (
   control: AbstractControl,
 ): ValidationErrors | null => {
   const valor = String(control.value ?? '');
@@ -33,26 +45,11 @@ const fechaDisponible: ValidatorFn = (
     return { fechaInvalida: true };
   }
 
-  const [anioMinimo, mesMinimo, diaMinimo] = fechaMinimaReserva().split('-').map(Number);
-  const minimo = new Date(anioMinimo, mesMinimo - 1, diaMinimo);
+  const hoy = new Date();
+  hoy.setHours(0, 0, 0, 0);
 
-  return seleccionada < minimo ? { fechaNoDisponible: true } : null;
+  return seleccionada < hoy ? { fechaPasada: true } : null;
 };
-
-// Los mismos horarios que acepta la API (api/src/validaciones.js) y la app móvil.
-const HORARIOS = ['08:00', '09:00', '10:00', '11:00', '12:00', '14:00', '15:00', '16:00', '17:00'];
-const BANCOS_ECUADOR = [
-  'Banco Pichincha',
-  'Banco de Guayaquil',
-];
-
-function fechaMinimaReserva(ahora: Date = new Date()): string {
-  const minimo = new Date(ahora);
-  if (ahora.getHours() >= 17) minimo.setDate(minimo.getDate() + 1);
-  const mes = String(minimo.getMonth() + 1).padStart(2, '0');
-  const dia = String(minimo.getDate()).padStart(2, '0');
-  return `${minimo.getFullYear()}-${mes}-${dia}`;
-}
 
 function fechaLocalHoy(): string {
   const hoy = new Date();
@@ -73,27 +70,26 @@ export class ReservarComponent implements OnInit {
   private readonly ruta = inject(ActivatedRoute);
   private readonly destroyRef = inject(DestroyRef);
 
-  protected get minFecha(): string {
-    return fechaMinimaReserva();
-  }
-  protected readonly horarios = HORARIOS;
-  protected readonly bancos = BANCOS_ECUADOR;
-  protected readonly ocupados = signal<string[]>([]);
-  protected readonly cargandoHorarios = signal(false);
+  protected readonly minFecha = fechaLocalHoy();
   protected readonly guardando = signal(false);
   protected readonly mensaje = signal('');
   protected readonly esError = signal(false);
+  protected readonly horarios = HORARIOS_DISPONIBLES;
+  protected readonly horariosOcupados = signal<string[]>([]);
+  protected readonly cargandoHorarios = signal(false);
+  protected readonly disponibilidadCargada = signal(false);
+  protected readonly errorHorarios = signal('');
+  private solicitudDisponibilidad = 0;
 
   protected readonly formulario = this.fb.nonNullable.group({
     nombre: ['', [Validators.required, Validators.minLength(3)]],
     telefono: ['', [Validators.required, Validators.pattern(/^0\d{9}$/)]],
     servicio: ['', Validators.required],
-    fecha: ['', [Validators.required, fechaDisponible]],
+    fecha: ['', [Validators.required, fechaNoPasada]],
     hora: ['', Validators.required],
-    notas: ['', Validators.maxLength(200)],
-    numeroComprobante: ['', [Validators.required, Validators.maxLength(100)]],
+    numeroComprobante: ['', [Validators.required, Validators.maxLength(50)]],
     banco: ['', [Validators.required, Validators.maxLength(100)]],
-    fechaDeposito: ['', Validators.required],
+    notas: ['', Validators.maxLength(200)],
   });
 
   ngOnInit(): void {
@@ -103,40 +99,11 @@ export class ReservarComponent implements OnInit {
       this.formulario.controls.servicio.setValue(servicio);
     }
 
-    // Al cambiar el día se consultan los horarios ocupados en la API.
     this.formulario.controls.fecha.valueChanges
       .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe(() => this.cargarOcupados());
-  }
-
-  protected estaOcupado(hora: string): boolean {
-    if (this.ocupados().includes(hora)) return true;
-
-    const fecha = this.formulario.controls.fecha.value;
-    if (fecha !== fechaLocalHoy()) return false;
-
-    const ahora = new Date();
-    const horaActual = String(ahora.getHours()).padStart(2, '0');
-    const minutosActuales = String(ahora.getMinutes()).padStart(2, '0');
-    return hora <= `${horaActual}:${minutosActuales}`;
-  }
-
-  private cargarOcupados(): void {
-    const control = this.formulario.controls.fecha;
-    this.ocupados.set([]);
-    if (!control.value || control.invalid) return;
-
-    this.cargandoHorarios.set(true);
-    this.api.disponibilidad(control.value)
-      .pipe(finalize(() => this.cargandoHorarios.set(false)))
-      .subscribe({
-        next: ({ ocupados }) => {
-          this.ocupados.set(ocupados);
-          // Si la hora elegida quedó ocupada en el nuevo día, se limpia.
-          const hora = this.formulario.controls.hora;
-          if (ocupados.includes(hora.value)) hora.setValue('');
-        },
-        error: () => this.mostrar('No se pudieron consultar los horarios disponibles.', true),
+      .subscribe((fecha) => {
+        this.formulario.controls.hora.setValue('');
+        this.cargarDisponibilidad(fecha);
       });
   }
 
@@ -153,9 +120,10 @@ export class ReservarComponent implements OnInit {
     if (cuando.length) lineas.push(`Preferiría: ${cuando.join(' ')}`);
 
     if (datos.telefono.trim()) lineas.push(`Teléfono: ${datos.telefono.trim()}`);
-    if (datos.numeroComprobante.trim()) lineas.push(`Comprobante: ${datos.numeroComprobante.trim()}`);
+    if (datos.numeroComprobante.trim()) {
+      lineas.push(`Número de comprobante: ${datos.numeroComprobante.trim()}`);
+    }
     if (datos.banco.trim()) lineas.push(`Banco: ${datos.banco.trim()}`);
-    if (datos.fechaDeposito) lineas.push(`Fecha del depósito: ${datos.fechaDeposito}`);
     if (datos.notas.trim()) lineas.push(`Nota: ${datos.notas.trim()}`);
 
     return datos.nombre.trim() || datos.servicio ? lineas.join('\n') : '';
@@ -170,10 +138,22 @@ export class ReservarComponent implements OnInit {
     }
 
     const datos = this.formulario.getRawValue();
-    if (this.estaOcupado(datos.hora)) {
-      this.mostrar('Ese horario ya está ocupado. Elige otro.', true);
+    if (!this.disponibilidadCargada()) {
+      this.mostrar('Espera a que se consulte la disponibilidad de horarios.', true);
       return;
     }
+    if (this.horarioPasado(datos.hora, datos.fecha)) {
+      this.formulario.controls.hora.setValue('');
+      this.mostrar('Esa hora ya pasó para hoy. Elige una hora posterior.', true);
+      return;
+    }
+    if (this.horarioOcupado(datos.hora, datos.fecha)) {
+      this.formulario.controls.hora.setValue('');
+      this.cargarDisponibilidad(datos.fecha);
+      this.mostrar('Ese horario ya está reservado. Elige otra hora.', true);
+      return;
+    }
+
     this.guardando.set(true);
     this.mostrar('Guardando tu solicitud…', false);
 
@@ -185,23 +165,91 @@ export class ReservarComponent implements OnInit {
           const url = `https://wa.me/${telefonoSpa}?text=${encodeURIComponent(this.resumen())}`;
           window.location.assign(url);
         },
-error: (error: HttpErrorResponse) => {
-  console.error('Error al guardar la reserva:', error.status, error.error);
-  // Otra persona pudo reservar el mismo horario mientras se llenaba el formulario.
-  if (error.status === 409) this.cargarOcupados();
+        error: (error: HttpErrorResponse) => {
+          console.error('Error al guardar la reserva:', error.status, error.error);
 
-  const errores = error.error?.errores;
-  const detalle = Array.isArray(errores)
-    ? errores.join(' ')
-    : error.error?.message ?? error.message;
+          if (error.status === 409) {
+            this.cargarDisponibilidad(datos.fecha);
+          }
 
-  this.mostrar(
-    error.status === 0
-      ? 'No se pudo conectar con la API.'
-      : `La API respondió con error ${error.status}: ${detalle}`,
-    true,
-  );
-},
+          const errores = error.error?.errores;
+          const detalle = Array.isArray(errores)
+            ? errores.join(' ')
+            : error.error?.message ?? error.message;
+
+          this.mostrar(
+            error.status === 0
+              ? 'No se pudo conectar con la API.'
+              : `La API respondió con error ${error.status}: ${detalle}`,
+            true,
+          );
+        },
+      });
+  }
+
+  protected horarioOcupado(hora: string, fecha = this.formulario.controls.fecha.value): boolean {
+    return fecha === this.formulario.controls.fecha.value && this.horariosOcupados().includes(hora);
+  }
+
+  protected horarioDisponible(hora: string): boolean {
+    return this.disponibilidadCargada()
+      && !this.horarioPasado(hora)
+      && !this.horarioOcupado(hora);
+  }
+
+  protected horarioPasado(hora: string, fecha = this.formulario.controls.fecha.value): boolean {
+    if (fecha !== fechaLocalHoy()) return false;
+
+    const ahora = new Date();
+    const horaActual = `${String(ahora.getHours()).padStart(2, '0')}:${String(ahora.getMinutes()).padStart(2, '0')}`;
+    return hora <= horaActual;
+  }
+
+  protected actualizarDisponibilidad(): void {
+    this.cargarDisponibilidad(this.formulario.controls.fecha.value);
+  }
+
+  protected horaBonita(valor: string): string {
+    const [hora, minutos] = valor.split(':').map(Number);
+    const sufijo = hora < 12 ? 'am' : 'pm';
+    const hora12 = hora % 12 || 12;
+
+    return `${hora12}:${String(minutos).padStart(2, '0')} ${sufijo}`;
+  }
+
+  private cargarDisponibilidad(fecha: string): void {
+    const solicitud = ++this.solicitudDisponibilidad;
+    this.disponibilidadCargada.set(false);
+    this.errorHorarios.set('');
+    this.horariosOcupados.set([]);
+
+    if (!fecha || fecha < this.minFecha) {
+      this.cargandoHorarios.set(false);
+      return;
+    }
+
+    this.cargandoHorarios.set(true);
+    this.api.disponibilidad(fecha)
+      .pipe(finalize(() => {
+        if (solicitud === this.solicitudDisponibilidad) {
+          this.cargandoHorarios.set(false);
+        }
+      }))
+      .subscribe({
+        next: ({ ocupados }) => {
+          if (solicitud !== this.solicitudDisponibilidad) return;
+          this.horariosOcupados.set(ocupados);
+          this.disponibilidadCargada.set(true);
+        },
+        error: (error: HttpErrorResponse) => {
+          if (solicitud !== this.solicitudDisponibilidad) return;
+          console.error('Error al consultar horarios:', error.status, error.error);
+          this.errorHorarios.set(
+            error.status === 0
+              ? 'No se pudo conectar para consultar los horarios.'
+              : 'No se pudieron cargar los horarios disponibles.',
+          );
+        },
       });
   }
 
@@ -214,14 +262,6 @@ error: (error: HttpErrorResponse) => {
       day: 'numeric',
       month: 'long',
     }).format(fecha);
-  }
-
-  private horaBonita(valor: string): string {
-    const [hora, minutos] = valor.split(':').map(Number);
-    const sufijo = hora < 12 ? 'am' : 'pm';
-    const hora12 = hora % 12 || 12;
-
-    return `${hora12}:${String(minutos).padStart(2, '0')} ${sufijo}`;
   }
 
   private mostrar(texto: string, error: boolean): void {

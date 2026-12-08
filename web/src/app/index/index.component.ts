@@ -1,4 +1,4 @@
-import { AfterViewInit, Component, ElementRef, OnDestroy, Renderer2 } from '@angular/core';
+import { AfterViewInit, Component, ElementRef, OnDestroy, Renderer2, signal } from '@angular/core';
 
 const PRECIOS_REFERENCIALES: Record<string, number> = {
   'Limpieza básica': 25,
@@ -36,6 +36,7 @@ const PRECIOS_REFERENCIALES: Record<string, number> = {
   styleUrl: './index.css',
 })
 export class InicioComponent implements AfterViewInit, OnDestroy {
+  readonly menuAbierto = signal(false);
   private readonly removeListeners: (() => void)[] = [];
 
   constructor(
@@ -60,8 +61,12 @@ export class InicioComponent implements AfterViewInit, OnDestroy {
           const filter = tab.getAttribute('data-filter');
           if (!filter) return;
 
-          tabs.forEach((item) => this.renderer.removeClass(item, 'is-active'));
+          tabs.forEach((item) => {
+            this.renderer.removeClass(item, 'is-active');
+            this.renderer.setAttribute(item, 'aria-pressed', 'false');
+          });
           this.renderer.addClass(tab, 'is-active');
+          this.renderer.setAttribute(tab, 'aria-pressed', 'true');
 
           cards.forEach((card) => {
             card.hidden = filter !== 'all' && card.getAttribute('data-cat') !== filter;

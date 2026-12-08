@@ -2,8 +2,10 @@ const express = require('express');
 const cors = require('cors');
 const db = require('./db');
 const { validarReserva } = require('./validaciones');
+const auth = require('./auth');
 
 const app = express();
+if (process.env.RENDER === 'true') app.set('trust proxy', 1);
 const origenesPermitidos = process.env.CORS_ORIGINS
   ? process.env.CORS_ORIGINS.split(',').map((origen) => origen.trim()).filter(Boolean)
   : ['http://localhost:4200', 'http://localhost:8081', 'http://localhost:8082'];
@@ -13,6 +15,9 @@ app.use(cors({
 }));
 
 app.use(express.json({ limit: '1mb' }));
+
+app.post('/api/admin/sesion', auth.iniciarSesion);
+app.delete('/api/admin/sesion', auth.exigirAdministrador, auth.cerrarSesion);
 
 app.get('/api/reservas/disponibilidad', async (req, res) => {
   const fecha = String(req.query.fecha ?? '').trim();
@@ -29,7 +34,21 @@ app.get('/api/reservas/disponibilidad', async (req, res) => {
   }
 });
 
-app.get('/api/reservas', async (_req, res) => {
+app.post('/api/reservas/consulta', async (req, res) => {
+  res.set('Cache-Control', 'no-store');
+  const telefono = req.body?.telefono;
+  if (typeof telefono !== 'string' || !/^09\d{8}$/.test(telefono)) {
+    return res.status(400).json({ errores: ['El teléfono no es válido.'] });
+  }
+  try {
+    return res.json(await db.listarPorTelefono(telefono));
+  } catch (error) {
+    console.error('Error al consultar citas:', error);
+    return res.status(500).json({ errores: ['No se pudieron cargar las citas.'] });
+  }
+});
+
+app.get('/api/reservas', auth.exigirAdministrador, async (_req, res) => {
   try {
     res.json(await db.listar());
   } catch (error) {
@@ -61,7 +80,7 @@ app.post('/api/reservas', async (req, res) => {
   }
 });
 
-app.delete('/api/reservas/:id', async (req, res) => {
+app.delete('/api/reservas/:id', auth.exigirAdministrador, async (req, res) => {
   const id = Number(req.params.id);
 
   if (!Number.isInteger(id) || id < 1) {
@@ -82,7 +101,7 @@ app.delete('/api/reservas/:id', async (req, res) => {
   }
 });
 
-app.put('/api/reservas/:id/estado', async (req, res) => {
+app.put('/api/reservas/:id/estado', auth.exigirAdministrador, async (req, res) => {
   const id = Number(req.params.id);
   const { estado } = req.body;
 

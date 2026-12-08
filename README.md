@@ -16,21 +16,32 @@ npx expo start -c o expo start
 # Para simular en la web
 npx expo start --web
 
-# Para conbrobar los datos guardados
-**API pública:** https://aura-stetic-spa-55.onrender.com/api/reservas
-**Salud:** https://aura-stetic-spa-55.onrender.com/api/salud → `{"estado":"ok"}`
+# Para comprobar la API
+La lista de reservas requiere una sesión de administrador.
+**Salud:** https://aura-stetic-spa-examen.onrender.com/api/salud
 
 La API valida las fechas y horas de reserva en la zona horaria de Portoviejo
 (`America/Guayaquil`), independientemente de la zona horaria del servidor.
 
-# Para visualizar los datos en aplicacion en citas
-Usuario: admin
-Contraseña: aura2026
 
+# Acceso de administrador
 
+En el servicio de la API en Render, configura las variables de entorno
+`ADMIN_USERNAME` y `ADMIN_PASSWORD` con un usuario y una contraseña nueva,
+única y larga (mínimo 16 caracteres). No uses las credenciales anteriores ni
+publiques estos valores en el repositorio. Despliega la API actualizada y
+actualiza también la aplicación web y móvil; las versiones anteriores no
+funcionarán con las rutas administrativas protegidas.
 
+Para desarrollo local con PowerShell, configura las mismas variables en el
+terminal antes de iniciar la API. Para Docker Compose, configura ambas en el
+archivo `.env` local. La API no carga ese archivo automáticamente fuera de Docker.
 
-
+Las sesiones de administrador duran hasta 8 horas y se pierden al reiniciar la
+API. Se guardan en memoria, por lo que esta configuración requiere una sola
+instancia de la API. El acceso de clientes sigue usando únicamente el teléfono: conocer un
+número permite consultar sus citas. Para proteger esa consulta es necesaria una
+verificación de identidad, por ejemplo mediante un código.
 
 
 # Opcional
@@ -43,9 +54,10 @@ npm start o npm run dev
 # Paso 3 en otro terminar ejecutar los comandos y no se debe cerrar
 # dirección Aura-Stetic-Spa_55\web>
 cd web
-ng serve
+npm ci --include=dev
+npm start
 
-Después de ejecutar ng serve tiene que dar por ejemplo un link como http://localhost:4200/ ese link copiarlo y pegarlo en el buscador siempre va a ejecutar en el puerto 4200
+Después de ejecutar npm start tiene que dar por ejemplo un link como http://localhost:4200/ ese link copiarlo y pegarlo en el buscador siempre va a ejecutar en el puerto 4200
 
 # Paso 4 en otro terminal ejecutar los comandos y no se debe cerrar
 # dirección Aura-Stetic-Spa_55\movil>

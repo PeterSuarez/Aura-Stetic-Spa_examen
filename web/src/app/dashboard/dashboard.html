@@ -1,0 +1,245 @@
+<div class="spa-dashboard">
+  <!-- Banner Hero Superior con imagen real de tu spa -->
+  <header class="spa-hero">
+    <div class="spa-hero-overlay"></div>
+    <div class="spa-container spa-hero-content">
+      <div class="spa-brand">
+        <img src="img/logo.webp" alt="Aura Stetic Spa" class="spa-logo" onerror="this.style.display='none'" />
+        <div>
+          <span class="spa-badge-top">Panel Ejecutivo • En Vivo</span>
+          <h1>Aura Stetic Spa</h1>
+          <p>Analítica operativa de reservas, tratamientos y control de depósitos</p>
+        </div>
+      </div>
+
+      <div class="spa-actions">
+        <button type="button" class="btn-spa btn-spa-glass" (click)="auth.cerrar()">Cerrar sesión</button>
+        <button class="btn-spa btn-spa-glass" (click)="cargarDatos()">
+          ↻ Actualizar
+        </button>
+        <a routerLink="/citas" class="btn-spa btn-spa-glass">Ver Citas</a>
+        <a routerLink="/" class="btn-spa btn-spa-gold">← Volver al Spa</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="spa-container spa-main">
+    @if (cargando()) {
+      <div class="spa-loader-box">
+        <div class="spa-spinner"></div>
+        <p>Sincronizando métricas con la base de datos...</p>
+      </div>
+    } @else if (error()) {
+      <div class="spa-alert-error">{{ error() }}</div>
+    } @else {
+      <!-- Tarjetas KPIs Modernas -->
+      <section class="kpi-grid">
+        <div class="kpi-box kpi-total">
+          <div class="kpi-icon">✦</div>
+          <div class="kpi-info">
+            <span class="kpi-label">Total Reservas</span>
+            <strong class="kpi-value">{{ totalReservas() }}</strong>
+            <span class="kpi-sub positive">Efectividad operativa: {{ porcentajeEfectividad() }}%</span>
+          </div>
+        </div>
+
+        <div class="kpi-box kpi-pending">
+          <div class="kpi-icon">⏳</div>
+          <div class="kpi-info">
+            <span class="kpi-label">Pendientes</span>
+            <strong class="kpi-value">{{ pendientes() }}</strong>
+            <span class="kpi-sub">Por validar depósito</span>
+          </div>
+        </div>
+
+        <div class="kpi-box kpi-confirmed">
+          <div class="kpi-icon">✓</div>
+          <div class="kpi-info">
+            <span class="kpi-label">Confirmadas</span>
+            <strong class="kpi-value">{{ confirmadas() }}</strong>
+            <span class="kpi-sub">Agendadas en cabina</span>
+          </div>
+        </div>
+
+        <div class="kpi-box kpi-attended">
+          <div class="kpi-icon">❀</div>
+          <div class="kpi-info">
+            <span class="kpi-label">Atendidas</span>
+            <strong class="kpi-value">{{ atendidas() }}</strong>
+            <span class="kpi-sub">Canceladas: {{ canceladas() }}</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- Sección de Analítica Visual (Top Servicios + Gráfico Dona) -->
+      <section class="analytics-grid">
+        <!-- Ranking de Servicios con Miniaturas -->
+        <div class="spa-card">
+          <div class="spa-card-header">
+            <div>
+              <h3>Tratamientos Más Solicitados</h3>
+              <span class="spa-card-sub">Ranking basado en citas activas</span>
+            </div>
+          </div>
+
+          <div class="spa-card-body">
+            @if (topServicios().length === 0) {
+              <p class="empty-msg">Aún no hay reservas registradas para mostrar.</p>
+            } @else {
+              <div class="service-ranking">
+                @for (item of topServicios(); track item.nombre) {
+                  <div class="service-row">
+                    <img [src]="item.imagen" [alt]="item.nombre" class="service-thumb" />
+                    <div class="service-details">
+                      <div class="service-meta">
+                        <span class="service-name">{{ item.nombre }}</span>
+                        <span class="service-count">{{ item.cantidad }} reserva(s)</span>
+                      </div>
+                      <div class="progress-track">
+                        <div class="progress-fill" [style.width.%]="item.porcentaje"></div>
+                      </div>
+                    </div>
+                  </div>
+                }
+              </div>
+            }
+          </div>
+        </div>
+
+        <!-- Gráfico Circular de Distribución -->
+        <div class="spa-card">
+          <div class="spa-card-header">
+            <div>
+              <h3>Distribución de Citas</h3>
+              <span class="spa-card-sub">Proporción por estado actual</span>
+            </div>
+          </div>
+
+          <div class="spa-card-body donut-layout">
+            <div class="donut-chart" [style.background]="graficoDonaEstilo()">
+              <div class="donut-hole">
+                <span class="donut-number">{{ totalReservas() }}</span>
+                <span class="donut-text">Citas</span>
+              </div>
+            </div>
+
+            <div class="donut-legend">
+              <div class="legend-item">
+                <span class="dot dot-pending"></span>
+                <span class="legend-label">Pendientes</span>
+                <strong class="legend-val">{{ pendientes() }}</strong>
+              </div>
+              <div class="legend-item">
+                <span class="dot dot-confirmed"></span>
+                <span class="legend-label">Confirmadas</span>
+                <strong class="legend-val">{{ confirmadas() }}</strong>
+              </div>
+              <div class="legend-item">
+                <span class="dot dot-attended"></span>
+                <span class="legend-label">Atendidas</span>
+                <strong class="legend-val">{{ atendidas() }}</strong>
+              </div>
+              <div class="legend-item">
+                <span class="dot dot-canceled"></span>
+                <span class="legend-label">Canceladas</span>
+                <strong class="legend-val">{{ canceladas() }}</strong>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Tabla Moderna de Gestión de Reservas -->
+      <section class="spa-card table-section">
+        <div class="spa-card-header table-header-flex">
+          <div>
+            <h3>Control de Reservas y Comprobantes</h3>
+            <span class="spa-card-sub">Actualiza el estado de cada cita en un clic</span>
+          </div>
+
+          <div class="filter-pills">
+            <button [class.active]="filtroEstado() === 'todas'" (click)="filtroEstado.set('todas')">Todas</button>
+            <button [class.active]="filtroEstado() === 'pendiente'" (click)="filtroEstado.set('pendiente')">Pendientes</button>
+            <button [class.active]="filtroEstado() === 'confirmada'" (click)="filtroEstado.set('confirmada')">Confirmadas</button>
+            <button [class.active]="filtroEstado() === 'atendida'" (click)="filtroEstado.set('atendida')">Atendidas</button>
+          </div>
+        </div>
+
+        <div class="table-scroll">
+          <table class="spa-table">
+            <thead>
+              <tr>
+                <th>Cliente</th>
+                <th>Tratamiento</th>
+                <th>Fecha y Hora</th>
+                <th>Comprobante</th>
+                <th>Estado</th>
+                <th class="text-right">Acciones</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (r of reservasFiltradas(); track r.id) {
+                <tr>
+                  <td>
+                    <div class="client-cell">
+                      <div class="client-avatar">{{ r.nombre.charAt(0).toUpperCase() }}</div>
+                      <div>
+                        <div class="client-name">{{ r.nombre }}</div>
+                        <div class="client-phone">{{ r.telefono || 'Sin teléfono' }}</div>
+                      </div>
+                    </div>
+                  </td>
+                  <td>
+                    <div class="service-cell">
+                      <img [src]="obtenerImagenServicio(r.servicio)" alt="" class="mini-avatar" />
+                      <span>{{ r.servicio }}</span>
+                    </div>
+                  </td>
+                  <td>
+                    <div class="date-main">{{ r.fecha }}</div>
+                    <div class="date-time">{{ r.hora }} hrs</div>
+                  </td>
+                  <td>
+                    @if (r.numeroComprobante) {
+                      <span class="receipt-pill">🏦 {{ r.banco }} • #{{ r.numeroComprobante }}</span>
+                    } @else {
+                      <span class="no-receipt">Pendiente de envío</span>
+                    }
+                  </td>
+                  <td>
+                    <span class="status-badge" [ngClass]="'status-' + r.estado">
+                      {{ r.estado }}
+                    </span>
+                  </td>
+                  <td class="text-right">
+                    <div class="action-buttons">
+                      @if (r.estado === 'pendiente') {
+                        <button class="act-btn act-confirm" (click)="actualizarEstado(r.id, 'confirmada')">
+                          ✓ Confirmar
+                        </button>
+                      }
+                      @if (r.estado === 'confirmada') {
+                        <button class="act-btn act-attend" (click)="actualizarEstado(r.id, 'atendida')">
+                          ❀ Atender
+                        </button>
+                      }
+                      @if (r.estado !== 'cancelada' && r.estado !== 'atendida') {
+                        <button class="act-btn act-cancel" (click)="actualizarEstado(r.id, 'cancelada')">
+                          ✕ Cancelar
+                        </button>
+                      }
+                    </div>
+                  </td>
+                </tr>
+              } @empty {
+                <tr>
+                  <td colspan="6" class="empty-table">No hay citas registradas bajo este filtro.</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </section>
+    }
+  </main>
+</div>

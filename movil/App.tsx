@@ -1,6 +1,6 @@
 import { StatusBar } from 'expo-status-bar';
 import Constants from 'expo-constants';
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import {
   Alert,
   KeyboardAvoidingView,
@@ -46,12 +46,33 @@ const HOST_API = HOST_EXPO
 const API_URL = URL_CONFIGURADA
   ? URL_CONFIGURADA.replace(/\/clientes\/?$/, '/reservas')
   : `http://${Platform.OS === 'web' ? 'localhost' : HOST_API}:3000/api/reservas`;
+const ADMIN_URL = API_URL.replace(/\/reservas\/?$/, '/admin/sesion');
+
+function fechaCita(cita: Reserva): number {
+  if (!cita.fecha) return Number.POSITIVE_INFINITY;
+  const hora = cita.hora || '23:59';
+  const fecha = new Date(`${cita.fecha}T${hora}:00`);
+  return Number.isNaN(fecha.getTime()) ? Number.POSITIVE_INFINITY : fecha.getTime();
+}
+
+function ordenarCitas(a: Reserva, b: Reserva): number {
+  const ahora = Date.now();
+  const fechaA = fechaCita(a);
+  const fechaB = fechaCita(b);
+  const pasadaA = fechaA < ahora;
+  const pasadaB = fechaB < ahora;
+
+  if (pasadaA !== pasadaB) return pasadaA ? 1 : -1;
+  if (pasadaA) return fechaB - fechaA;
+  return fechaA - fechaB;
+}
 
 export default function App() {
   const [pestana, setPestana] = useState<Pestana>('catalogo');
   const [sesionActiva, setSesionActiva] = useState(false);
   const [rolSesion, setRolSesion] = useState<RolSesion>('cliente');
   const [telefonoCliente, setTelefonoCliente] = useState('');
+  const [tokenAdmin, setTokenAdmin] = useState('');
   const [formulario, setFormulario] = useState<Formulario>({
     nombre: '',
     telefono: '',
@@ -70,6 +91,8 @@ export default function App() {
   const [mostrarHora, setMostrarHora] = useState(false);
   const [mostrarBancos, setMostrarBancos] = useState(false);
   const [citas, setCitas] = useState<Reserva[]>([]);
+  const solicitudCitas = useRef(0);
+  const solicitudSesion = useRef(0);
   const [filtroEstado, setFiltroEstado] = useState<EstadoReserva | 'todas'>('todas');
   const [cargandoCitas, setCargandoCitas] = useState(false);
   const [errorCitas, setErrorCitas] = useState('');
@@ -122,11 +145,22 @@ export default function App() {
     }
   };
 
-  const cargarCitas = async () => {
+  const cargarCitas = async (
+    rol = rolSesion,
+    telefono = telefonoCliente,
+    token = tokenAdmin,
+  ) => {
+    const solicitud = ++solicitudCitas.current;
     setCargandoCitas(true);
     setErrorCitas('');
     try {
-      const respuesta = await fetch(API_URL);
+      const respuesta = rol === 'administrador'
+        ? await fetch(API_URL, { headers: { Authorization: `Bearer ${token}` } })
+        : await fetch(`${API_URL}/consulta`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ telefono }),
+          });
       const contenido = await respuesta.json().catch(() => null);
       if (!respuesta.ok) {
         throw crearErrorRespuesta(
@@ -138,9 +172,9 @@ export default function App() {
       if (!Array.isArray(contenido)) {
         throw new Error('La API devolvió una respuesta de citas inválida.');
       }
-      setCitas(contenido);
+      if (solicitud === solicitudCitas.current) setCitas(contenido);
     } catch (e) {
-      setErrorCitas(
+      if (solicitud === solicitudCitas.current) setErrorCitas(
         e instanceof ErrorApi
           ? (e.status === 400 || e.status === 409
               ? `Error ${e.status}: ${e.message}`
@@ -148,11 +182,12 @@ export default function App() {
           : mensajeErrorConexion(e),
       );
     } finally {
-      setCargandoCitas(false);
+      if (solicitud === solicitudCitas.current) setCargandoCitas(false);
     }
   };
 
   const abrirPestana = (siguiente: Pestana) => {
+    solicitudSesion.current++;
     if (siguiente === 'citas' && !sesionActiva) {
       setPestana('login');
       return;
@@ -161,31 +196,79 @@ export default function App() {
     if (siguiente === 'citas') void cargarCitas();
   };
 
-  const iniciarSesion = (
+  const iniciarSesion = async (
     rol: RolSesion,
     usuario: string,
     contraseña: string,
   ) => {
+    const solicitud = ++solicitudSesion.current;
     if (rol === 'administrador') {
-      if (usuario !== 'admin' || contraseña !== 'aura2026') return false;
-      setRolSesion('administrador');
-      setTelefonoCliente('');
-      setSesionActiva(true);
-      setPestana('citas');
-      void cargarCitas();
-      return true;
+      try {
+        const respuesta = await fetch(ADMIN_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ usuario, contraseña }),
+        });
+        const contenido = await respuesta.json();
+        if (!respuesta.ok) {
+          return crearErrorRespuesta(respuesta.status, contenido, 'No se pudo iniciar sesión.').message;
+        }
+        if (typeof contenido?.token !== 'string' || !contenido.token) {
+          return 'La API devolvió una sesión inválida.';
+        }
+        if (solicitud !== solicitudSesion.current) {
+          const cierre = await fetch(ADMIN_URL, {
+            method: 'DELETE',
+            headers: { Authorization: `Bearer ${contenido.token}` },
+          });
+          if (!cierre.ok && cierre.status !== 401) {
+            throw new Error('No se pudo cancelar la sesión en el servidor.');
+          }
+          return null;
+        }
+        setTokenAdmin(contenido.token);
+        setRolSesion('administrador');
+        setTelefonoCliente('');
+        setSesionActiva(true);
+        setPestana('citas');
+        void cargarCitas('administrador', '', contenido.token);
+        return null;
+      } catch (error) {
+        console.error('Error al iniciar o cancelar la sesión:', error);
+        return 'No se pudo conectar con la API.';
+      }
     }
 
-    if (!/^0\d{9}$/.test(usuario)) return false;
+    if (!/^09\d{8}$/.test(usuario)) return 'El teléfono debe tener 10 dígitos y empezar con 09.';
+    setTokenAdmin('');
     setRolSesion('cliente');
     setTelefonoCliente(usuario);
     setSesionActiva(true);
     setPestana('citas');
-    void cargarCitas();
-    return true;
+    void cargarCitas('cliente', usuario, '');
+    return null;
   };
 
   const cerrarSesion = () => {
+    solicitudSesion.current++;
+    solicitudCitas.current++;
+    setCitas([]);
+    setCargandoCitas(false);
+    setErrorCitas('');
+    if (tokenAdmin) {
+      void fetch(ADMIN_URL, {
+        method: 'DELETE',
+        headers: { Authorization: `Bearer ${tokenAdmin}` },
+      }).then((respuesta) => {
+        if (!respuesta.ok && respuesta.status !== 401) {
+          throw new Error('No se pudo cerrar la sesión en el servidor.');
+        }
+      }).catch((error: unknown) => {
+        console.error('Error al cerrar sesión:', error);
+        Alert.alert('Aviso', 'No se pudo cerrar la sesión en el servidor; caducará automáticamente.');
+      });
+    }
+    setTokenAdmin('');
     setSesionActiva(false);
     setRolSesion('cliente');
     setTelefonoCliente('');
@@ -208,6 +291,18 @@ export default function App() {
     }
   };
 
+  const abrirWhatsAppCliente = (cita: Reserva) => {
+    if (!cita.telefono) return;
+    const telefono = cita.telefono.replace(/\D/g, '');
+    const internacional = telefono.startsWith('0')
+      ? `593${telefono.slice(1)}`
+      : telefono;
+    const mensaje = `Hola ${cita.nombre}, te contactamos de Aura Stetic Spa sobre tu reserva #${cita.id}.`;
+    void abrirEnlace(
+      `https://wa.me/${internacional}?text=${encodeURIComponent(mensaje)}`,
+    );
+  };
+
   const cambiarEstadoCita = async (cita: Reserva, estado: EstadoReserva) => {
     const estadoActual = (cita.estado || 'pendiente') as EstadoReserva;
     if (estadoActual === estado) return;
@@ -219,7 +314,7 @@ export default function App() {
       try {
         const respuesta = await fetch(`${API_URL}/${cita.id}/estado`, {
           method: 'PUT',
-          headers: { 'Content-Type': 'application/json' },
+          headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${tokenAdmin}` },
           body: JSON.stringify({ estado }),
         });
         const contenido = await respuesta.json().catch(() => null);
@@ -259,7 +354,10 @@ export default function App() {
   const eliminarCita = async (cita: Reserva) => {
     const eliminar = async () => {
       try {
-        const respuesta = await fetch(`${API_URL}/${cita.id}`, { method: 'DELETE' });
+        const respuesta = await fetch(`${API_URL}/${cita.id}`, {
+          method: 'DELETE',
+          headers: { Authorization: `Bearer ${tokenAdmin}` },
+        });
         if (!respuesta.ok) {
           const contenido = await respuesta.json().catch(() => null);
           throw crearErrorRespuesta(
@@ -293,14 +391,16 @@ export default function App() {
 
   const validar = (): string | null => {
     if (formulario.nombre.trim().length < 3) return 'Escribe al menos 3 caracteres para tu nombre.';
-    if (!/^0\d{9}$/.test(formulario.telefono)) return 'El teléfono debe tener 10 dígitos y empezar con 0.';
+    if (formulario.nombre.trim().length > 25) return 'El nombre no puede superar 25 caracteres.';
+    if (!/^\p{L}+(?: \p{L}+)*$/u.test(formulario.nombre.trim())) return 'El nombre solo puede contener letras y espacios.';
+    if (!/^09\d{8}$/.test(formulario.telefono)) return 'El teléfono debe tener 10 dígitos y empezar con 09.';
     if (!formulario.servicio) return 'Por favor elige un tratamiento.';
     if (!fechaDesdeTexto(formulario.fecha)) return 'Elige una fecha válida.';
     if (formulario.fecha < minimo) return 'La fecha no puede estar en el pasado.';
     if (horaYaPaso(formulario.fecha, formulario.hora)) return 'La hora seleccionada ya pasó.';
     if (!['08:00','09:00','10:00','11:00','12:00','14:00','15:00','16:00','17:00'].includes(formulario.hora)) return 'Elige una hora disponible.';
     if (horariosOcupados.includes(formulario.hora)) return 'Ese horario acaba de ser ocupado. Elige otro.';
-    if (!formulario.numeroComprobante.trim()) return 'Escribe el número de comprobante.';
+    if (!/^\d+$/.test(formulario.numeroComprobante.trim())) return 'Escribe solo números en el comprobante.';
     if (!formulario.banco.trim()) return 'Escribe el banco del depósito.';
     if (!formulario.fechaDeposito) return 'Elige la fecha del depósito.';
     if (formulario.notas.length > 200) return 'Las notas no pueden superar los 200 caracteres.';
@@ -340,20 +440,7 @@ export default function App() {
         );
       }
 
-      Alert.alert(
-        'Reserva guardada',
-        'Tu solicitud quedó registrada. ¿Deseas confirmar por WhatsApp?',
-        [
-          { text: 'Después', style: 'cancel' },
-          {
-            text: 'Abrir WhatsApp',
-            onPress: () =>
-              Linking.openURL(
-                `https://wa.me/593999406511?text=${encodeURIComponent(resumen)}`,
-              ),
-          },
-        ],
-      );
+      Alert.alert('Reserva generada', 'La reserva fue generada correctamente.');
       setFormulario({
         nombre: '',
         telefono: '',
@@ -374,7 +461,7 @@ export default function App() {
           ? 'Datos de reserva inválidos'
           : estado === 409
             ? 'La reserva no pudo completarse'
-            : 'No se pudo guardar';
+            : 'No se pudo generar la reserva';
       Alert.alert(
         titulo,
         estado === 400 || estado === 409
@@ -386,9 +473,11 @@ export default function App() {
     }
   };
 
-  const citasDelRol = rolSesion === 'administrador'
-    ? citas
-    : citas.filter((cita) => cita.telefono === telefonoCliente);
+  const citasDelRol = [
+    ...(rolSesion === 'administrador'
+      ? citas
+      : citas.filter((cita) => cita.telefono === telefonoCliente)),
+  ].sort(ordenarCitas);
 
   const citasVisibles = filtroEstado === 'todas'
     ? citasDelRol
@@ -424,6 +513,7 @@ export default function App() {
                 onFiltro={setFiltroEstado}
                 onCargar={() => void cargarCitas()}
                 onCambiarEstado={(cita, estado) => void cambiarEstadoCita(cita, estado)}
+                onAbrirWhatsApp={abrirWhatsAppCliente}
                 onEliminar={(cita) => void eliminarCita(cita)}
                 onCerrarSesion={cerrarSesion}
                 soloLectura={rolSesion === 'cliente'}
@@ -431,7 +521,7 @@ export default function App() {
             ) : pestana === 'login' ? (
               <LoginScreen
                 onIniciarSesion={iniciarSesion}
-                onCancelar={() => setPestana('catalogo')}
+                onCancelar={() => abrirPestana('catalogo')}
               />
             ) : (
               <ReservarScreen

@@ -159,6 +159,9 @@ function crearTablaReservas() {
 const listar = () =>
   db.prepare('SELECT * FROM reservas ORDER BY fecha, hora').all();
 
+const listarPorTelefono = (telefono) =>
+  db.prepare('SELECT id, nombre, telefono, servicio, fecha, hora, estado FROM reservas WHERE telefono = ? ORDER BY fecha, hora').all(telefono);
+
 const agregar = ({ nombre, telefono, servicio, fecha, hora, notas, numeroComprobante, banco, fechaDeposito }) =>
   db.transaction(() => {
     const ocupada = db.prepare(`
@@ -211,6 +214,7 @@ module.exports = {
   iniciar,
   cerrar,
   listar,
+  listarPorTelefono,
   agregar,
   eliminar,
   cambiarEstado,

@@ -15,10 +15,10 @@ export type Reserva = {
   servicio: string;
   fecha: string | null;
   hora: string | null;
-  notas: string | null;
-  numeroComprobante: string | null;
-  banco: string | null;
-  fechaDeposito: string | null;
+  notas?: string | null;
+  numeroComprobante?: string | null;
+  banco?: string | null;
+  fechaDeposito?: string | null;
   estado: EstadoReserva;
 };
 

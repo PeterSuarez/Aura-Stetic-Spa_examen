@@ -28,6 +28,7 @@ type Props = {
   onFiltro: (estado: EstadoReserva | 'todas') => void;
   onCargar: () => void;
   onCambiarEstado: (cita: Reserva, estado: EstadoReserva) => void;
+  onAbrirWhatsApp: (cita: Reserva) => void;
   onEliminar: (cita: Reserva) => void;
   onCerrarSesion: () => void;
   soloLectura: boolean;
@@ -42,6 +43,7 @@ export function CitasScreen({
   onFiltro,
   onCargar,
   onCambiarEstado,
+  onAbrirWhatsApp,
   onEliminar,
   onCerrarSesion,
   soloLectura,
@@ -304,6 +306,19 @@ export function CitasScreen({
                         );
                       })}
                     </View>
+
+                    {cita.telefono ? (
+                      <Pressable
+                        accessibilityRole="button"
+                        style={({ pressed }) => [
+                          e.whatsappBoton,
+                          pressed && e.presionado,
+                        ]}
+                        onPress={() => onAbrirWhatsApp(cita)}
+                      >
+                        <Text style={e.whatsappTexto}>◉ WhatsApp</Text>
+                      </Pressable>
+                    ) : null}
 
                     <Pressable
                       accessibilityRole="button"
@@ -712,6 +727,16 @@ const e = StyleSheet.create({
   },
   estadoBotonTexto: { color: COLOR.textoSuave, fontSize: 12, fontWeight: '600' },
   estadoBotonTextoActivo: { color: '#ffffff', fontWeight: '700' },
+  whatsappBoton: {
+    alignItems: 'center',
+    backgroundColor: '#e5f5e9',
+    borderColor: '#b8ddc0',
+    borderRadius: 12,
+    borderWidth: 1,
+    marginTop: 12,
+    paddingVertical: 10,
+  },
+  whatsappTexto: { color: '#1b7a3a', fontSize: 13, fontWeight: '700' },
   eliminarBoton: {
     alignItems: 'center',
     backgroundColor: COLOR.peligroSuave,

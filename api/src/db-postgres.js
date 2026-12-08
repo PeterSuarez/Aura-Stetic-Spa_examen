@@ -99,6 +99,15 @@ async function listar() {
   return resultado.rows;
 }
 
+async function listarPorTelefono(telefono) {
+  const resultado = await pool.query(`
+    SELECT id, nombre, telefono, servicio, fecha, hora, estado
+    FROM reservas WHERE telefono = $1
+    ORDER BY fecha ASC NULLS LAST, hora ASC NULLS LAST
+  `, [telefono]);
+  return resultado.rows;
+}
+
 async function agregar({ nombre, telefono, servicio, fecha, hora, notas, numeroComprobante, banco, fechaDeposito }) {
   const cliente = await pool.connect();
 
@@ -196,6 +205,7 @@ module.exports = {
   iniciar,
   cerrar,
   listar,
+  listarPorTelefono,
   agregar,
   eliminar,
   cambiarEstado,

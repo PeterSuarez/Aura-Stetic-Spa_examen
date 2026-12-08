@@ -1,5 +1,11 @@
 
   :host {
+    display: block;
+    font-family: 'Poppins', sans-serif;
+    font-weight: 300;
+    line-height: 1.6;
+    color: var(--text-dark);
+    background: var(--sand);
     --ink: #17130f;
     --ink-2: #221c15;
     --sand: #ece1cd;
@@ -126,7 +132,7 @@
     display: inline-flex;
     align-items: center;
     gap: 8px;
-    transition: background-color .2s ease, color .2s ease;
+    transition: background-color .2s ease-out, color .2s ease-out, transform .2s ease-out;
   }
 
   .btn-nueva {
@@ -286,10 +292,12 @@
     font-family: 'Poppins', sans-serif;
     font-size: 16px;
     font-weight: 500;
-    transition: background-color .2s ease;
+    transition: background-color .2s ease-out, transform .2s ease-out;
   }
 
-  .enviar:hover, .enviar:focus { background: #0e7a4e; color: #fff; }
+  .enviar:not(:disabled):hover { background: #09623e; color: #fff; }
+  .enviar:disabled { cursor: wait; }
+  .nav-acciones .btn:active, .enviar:not(:disabled):active { transform: scale(.98); }
   .enviar svg { width: 22px; height: 22px; }
 
   .nota {
@@ -316,5 +324,6 @@
   }
 
   @media (prefers-reduced-motion: reduce) {
-    * { transition: none !important; animation: none !important; }
+    *, *::before, *::after { transition: none !important; animation: none !important; }
+    .nav-acciones .btn:active, .enviar:not(:disabled):active { transform: none; }
   }

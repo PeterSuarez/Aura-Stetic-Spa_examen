@@ -1,19 +1,29 @@
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { CommonModule } from '@angular/common';
 import { EstadoReserva, Reserva, ReservaApi } from '../reserva-api';
+import { AdminAuth } from '../admin-auth';
+
+const MESES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
 
 @Component({
   selector: 'app-citas',
+  standalone: true,
+  imports: [CommonModule],
   templateUrl: './citas.html',
   styleUrl: './citas.css',
 })
 export class CitasComponent implements OnInit {
   private readonly api = inject(ReservaApi);
+  protected readonly auth = inject(AdminAuth);
 
-  protected readonly estados: EstadoReserva[] = [
-    'pendiente',
-    'confirmada',
-    'atendida',
-    'cancelada',
+  protected readonly estados: EstadoReserva[] = ['pendiente', 'confirmada', 'atendida', 'cancelada'];
+
+  protected readonly opciones: { valor: EstadoReserva | ''; etiqueta: string }[] = [
+    { valor: '', etiqueta: 'Todas' },
+    { valor: 'pendiente', etiqueta: 'Pendientes' },
+    { valor: 'confirmada', etiqueta: 'Confirmadas' },
+    { valor: 'atendida', etiqueta: 'Atendidas' },
+    { valor: 'cancelada', etiqueta: 'Canceladas' },
   ];
 
   protected readonly citas = signal<Reserva[]>([]);
@@ -27,12 +37,37 @@ export class CitasComponent implements OnInit {
       : this.citas();
   });
 
-  protected readonly contador = computed(
-    () => `${this.citasFiltradas().length} cita(s) · ${this.citas().length} en total`,
-  );
+  protected readonly conteos = computed(() => {
+    const total: Record<string, number> = { '': this.citas().length };
+    for (const e of this.estados) total[e] = 0;
+    for (const cita of this.citas()) total[cita.estado || 'pendiente']++;
+    return total;
+  });
 
   ngOnInit(): void {
     this.cargar();
+  }
+
+  protected obtenerIniciales(nombre: string): string {
+    if (!nombre) return '';
+    return nombre
+      .split(' ')
+      .filter(Boolean)
+      .slice(0, 2)
+      .map((p) => p[0].toUpperCase())
+      .join('');
+  }
+
+  /** Día del mes a partir de una fecha 'YYYY-MM-DD'. */
+  protected diaDe(fecha?: string | null): string {
+    const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(fecha ?? '');
+    return m ? String(Number(m[3])) : '—';
+  }
+
+  /** Mes abreviado a partir de una fecha 'YYYY-MM-DD'. */
+  protected mesDe(fecha?: string | null): string {
+    const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(fecha ?? '');
+    return m ? MESES[Number(m[2]) - 1] : '';
   }
 
   protected cargar(): void {
@@ -43,15 +78,6 @@ export class CitasComponent implements OnInit {
       },
       error: (error: unknown) => this.mostrarError(error),
     });
-  }
-
-  protected cambiarFiltro(evento: Event): void {
-    const valor = (evento.target as HTMLSelectElement).value;
-    this.filtro.set(
-      this.estados.includes(valor as EstadoReserva)
-        ? (valor as EstadoReserva)
-        : '',
-    );
   }
 
   protected cambiarEstado(cita: Reserva, valor: string): void {

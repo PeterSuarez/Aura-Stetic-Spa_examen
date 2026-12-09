@@ -122,6 +122,15 @@ export function CatalogoScreen({
           Portoviejo, Ciudadela El Maestro — Manabí, Ecuador
         </Text>
 
+        <Text style={e.etiqueta}>TELÉFONO</Text>
+        <Pressable
+          accessibilityRole="link"
+          accessibilityLabel="Llamar al 0999406511"
+          onPress={() => onAbrirEnlace('tel:0999406511')}
+        >
+          <Text style={e.dato}>0999406511</Text>
+        </Pressable>
+
         <Text style={e.etiqueta}>HORARIO DE ATENCIÓN</Text>
         <Text style={e.dato}>Escríbenos por WhatsApp para agendar tu cita.</Text>
 

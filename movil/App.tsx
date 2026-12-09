@@ -1,6 +1,6 @@
 import { StatusBar } from 'expo-status-bar';
 import Constants from 'expo-constants';
-import { useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Alert,
   KeyboardAvoidingView,
@@ -13,7 +13,7 @@ import {
   View,
 } from 'react-native';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
-import { NOMBRES_ESTADO } from './src/datos';
+import { NOMBRES_ESTADO, SERVICIOS as SERVICIOS_BASE } from './src/datos';
 import {
   fechaBonita,
   fechaDesdeTexto,
@@ -36,6 +36,7 @@ import type {
   Pestana,
   Reserva,
   RolSesion,
+  Servicio,
 } from './src/types';
 
 const URL_CONFIGURADA = process.env.EXPO_PUBLIC_API_URL?.trim();
@@ -46,6 +47,7 @@ const HOST_API = HOST_EXPO
 const API_URL = URL_CONFIGURADA
   ? URL_CONFIGURADA.replace(/\/clientes\/?$/, '/reservas')
   : `http://${Platform.OS === 'web' ? 'localhost' : HOST_API}:3000/api/reservas`;
+const BASE_API_URL = API_URL.replace(/\/reservas\/?$/, '');
 const ADMIN_URL = API_URL.replace(/\/reservas\/?$/, '/admin/sesion');
 
 function fechaCita(cita: Reserva): number {
@@ -67,12 +69,32 @@ function ordenarCitas(a: Reserva, b: Reserva): number {
   return fechaA - fechaB;
 }
 
+function aplicarPreciosServicios(
+  serviciosBase: Servicio[],
+  serviciosApi: Array<{ nombre: string; precio: number }>,
+): Servicio[] {
+  const precios = new Map(
+    serviciosApi
+      .filter((servicio) => typeof servicio?.nombre === 'string'
+        && typeof servicio?.precio === 'number'
+        && Number.isFinite(servicio.precio))
+      .map((servicio) => [servicio.nombre, servicio.precio]),
+  );
+  return serviciosBase.map((servicio) => {
+    const precio = precios.get(servicio.nombre);
+    if (precio === undefined) throw new Error('La API devolvió un tarifario incompleto.');
+    return { ...servicio, precio };
+  });
+}
+
 export default function App() {
   const [pestana, setPestana] = useState<Pestana>('catalogo');
   const [sesionActiva, setSesionActiva] = useState(false);
   const [rolSesion, setRolSesion] = useState<RolSesion>('cliente');
   const [telefonoCliente, setTelefonoCliente] = useState('');
   const [tokenAdmin, setTokenAdmin] = useState('');
+  const [servicios, setServicios] = useState<Servicio[]>(SERVICIOS_BASE);
+  const [actualizandoPrecio, setActualizandoPrecio] = useState('');
   const [formulario, setFormulario] = useState<Formulario>({
     nombre: '',
     telefono: '',
@@ -99,6 +121,25 @@ export default function App() {
   const [horariosOcupados, setHorariosOcupados] = useState<string[]>([]);
 
   const minimo = fechaMinimaReserva();
+
+  const cargarServicios = async () => {
+    try {
+      const respuesta = await fetch(`${BASE_API_URL}/servicios`);
+      const contenido = await respuesta.json().catch(() => null);
+      if (!respuesta.ok || !Array.isArray(contenido)) {
+        throw new Error('No se pudieron cargar los precios.');
+      }
+      setServicios(aplicarPreciosServicios(SERVICIOS_BASE, contenido));
+      return true;
+    } catch (error) {
+      console.error('Error al cargar precios:', error);
+      return false;
+    }
+  };
+
+  useEffect(() => {
+    void cargarServicios();
+  }, []);
 
   const resumen = useMemo(() => {
     const lineas = ['Hola Aura Stetic Spa, quisiera reservar una cita.', ''];
@@ -194,6 +235,52 @@ export default function App() {
     }
     setPestana(siguiente);
     if (siguiente === 'citas') void cargarCitas();
+  };
+
+  const actualizarPrecioServicio = async (nombre: string, precio: number) => {
+    if (!tokenAdmin) {
+      Alert.alert('Sesión requerida', 'Inicia sesión como administrador para cambiar precios.');
+      return;
+    }
+
+    setActualizandoPrecio(nombre);
+    try {
+      const respuesta = await fetch(
+        `${BASE_API_URL}/servicios/${encodeURIComponent(nombre)}/precio`,
+        {
+          method: 'PUT',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${tokenAdmin}`,
+          },
+          body: JSON.stringify({ precio }),
+        },
+      );
+      const contenido = await respuesta.json().catch(() => null);
+      if (!respuesta.ok) {
+        throw crearErrorRespuesta(
+          respuesta.status,
+          contenido,
+          'No se pudo actualizar el precio.',
+        );
+      }
+      setServicios((actuales) =>
+        actuales.map((servicio) => (
+          servicio.nombre === nombre ? { ...servicio, precio } : servicio
+        )));
+      Alert.alert('Precio actualizado', `Se guardó el nuevo precio de "${nombre}".`);
+    } catch (e) {
+      const detalle = mensajeErrorConexion(e);
+      const estado = e instanceof ErrorApi ? e.status : 0;
+      Alert.alert(
+        'No se pudo actualizar',
+        estado === 400 || estado === 401 || estado === 404
+          ? `Error ${estado}: ${detalle}`
+          : detalle,
+      );
+    } finally {
+      setActualizandoPrecio('');
+    }
   };
 
   const iniciarSesion = async (
@@ -395,6 +482,9 @@ export default function App() {
     if (!/^\p{L}+(?: \p{L}+)*$/u.test(formulario.nombre.trim())) return 'El nombre solo puede contener letras y espacios.';
     if (!/^09\d{8}$/.test(formulario.telefono)) return 'El teléfono debe tener 10 dígitos y empezar con 09.';
     if (!formulario.servicio) return 'Por favor elige un tratamiento.';
+    if (!servicios.some((servicio) => servicio.nombre === formulario.servicio)) {
+      return 'El tratamiento seleccionado ya no está disponible.';
+    }
     if (!fechaDesdeTexto(formulario.fecha)) return 'Elige una fecha válida.';
     if (formulario.fecha < minimo) return 'La fecha no puede estar en el pasado.';
     if (horaYaPaso(formulario.fecha, formulario.hora)) return 'La hora seleccionada ya pasó.';
@@ -413,6 +503,11 @@ export default function App() {
       Alert.alert('Revisa tu reserva', error);
       return;
     }
+    const servicio = servicios.find((item) => item.nombre === formulario.servicio);
+    if (!servicio) {
+      Alert.alert('Revisa tu reserva', 'El tratamiento seleccionado ya no está disponible.');
+      return;
+    }
 
     setGuardando(true);
     try {
@@ -423,6 +518,7 @@ export default function App() {
           nombre: formulario.nombre.trim(),
           telefono: formulario.telefono.trim(),
           servicio: formulario.servicio,
+          precioEsperado: servicio.precio,
           fecha: formulario.fecha,
           hora: formulario.hora,
           notas: formulario.notas.trim(),
@@ -433,6 +529,16 @@ export default function App() {
       });
       const contenido = await respuesta.json().catch(() => null);
       if (!respuesta.ok) {
+        if (respuesta.status === 409 && contenido?.codigo === 'PRECIO_CAMBIO') {
+          const actualizado = await cargarServicios();
+          Alert.alert(
+            'El precio cambió',
+            actualizado
+              ? 'Revisa el nuevo precio del tratamiento antes de volver a reservar.'
+              : 'No se pudo cargar el nuevo precio. Intenta nuevamente cuando tengas conexión.',
+          );
+          return;
+        }
         throw crearErrorRespuesta(
           respuesta.status,
           contenido,
@@ -498,6 +604,7 @@ export default function App() {
             {pestana === 'catalogo' ? (
               <CatalogoScreen
                 styles={styles}
+                servicios={servicios}
                 onReservarPestana={() => abrirPestana('reservar')}
                 onReservarServicio={reservarServicio}
                 onAbrirEnlace={abrirEnlace}
@@ -505,6 +612,7 @@ export default function App() {
             ) : pestana === 'citas' ? (
               <CitasScreen
                 styles={styles}
+                servicios={servicios}
                 citas={citasDelRol}
                 citasVisibles={citasVisibles}
                 filtroEstado={filtroEstado}
@@ -515,6 +623,8 @@ export default function App() {
                 onCambiarEstado={(cita, estado) => void cambiarEstadoCita(cita, estado)}
                 onAbrirWhatsApp={abrirWhatsAppCliente}
                 onEliminar={(cita) => void eliminarCita(cita)}
+                actualizandoPrecio={actualizandoPrecio}
+                onActualizarPrecio={(nombre, precio) => void actualizarPrecioServicio(nombre, precio)}
                 onCerrarSesion={cerrarSesion}
                 soloLectura={rolSesion === 'cliente'}
               />
@@ -526,6 +636,7 @@ export default function App() {
             ) : (
               <ReservarScreen
                 styles={styles}
+                servicios={servicios}
                 formulario={formulario}
                 minimo={minimo}
                 guardando={guardando}

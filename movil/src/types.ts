@@ -13,6 +13,7 @@ export type Reserva = {
   nombre: string;
   telefono: string | null;
   servicio: string;
+  precio: number | null;
   fecha: string | null;
   hora: string | null;
   notas?: string | null;

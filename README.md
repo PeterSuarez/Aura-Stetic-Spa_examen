@@ -19,6 +19,8 @@ npx expo start --web
 # Para comprobar la API
 La lista de reservas requiere una sesión de administrador.
 **Salud:** https://aura-stetic-spa-examen.onrender.com/api/salud
+**Servicios y precios:** `GET /api/servicios`
+**Actualizar precio (admin):** `PUT /api/servicios/:nombre/precio` con body `{ "precio": 35 }`
 
 La API valida las fechas y horas de reserva en la zona horaria de Portoviejo
 (`America/Guayaquil`), independientemente de la zona horaria del servidor.
@@ -42,6 +44,16 @@ API. Se guardan en memoria, por lo que esta configuración requiere una sola
 instancia de la API. El acceso de clientes sigue usando únicamente el teléfono: conocer un
 número permite consultar sus citas. Para proteger esa consulta es necesaria una
 verificación de identidad, por ejemplo mediante un código.
+
+En la app móvil, el administrador puede editar los precios de tratamientos en la
+pantalla **Citas**. Los cambios se guardan en la base de datos y se reflejan en
+catálogo y reserva.
+
+Cada reserva nueva guarda el precio vigente en el servidor al momento de
+crearla; los cambios posteriores no modifican ese importe. Las reservas
+anteriores a esta función no contienen un precio histórico y se muestran como
+«Precio no registrado». Si el precio cambia mientras el cliente reserva desde
+la app móvil, debe revisar el nuevo precio antes de intentarlo de nuevo.
 
 
 # Opcional

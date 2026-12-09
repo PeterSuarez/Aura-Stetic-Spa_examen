@@ -15,7 +15,7 @@ import {
   TextInput,
   View,
 } from 'react-native';
-import { BANCOS_ECUADOR, HORARIOS, SERVICIOS } from '../datos';
+import { BANCOS_ECUADOR, HORARIOS } from '../datos';
 import {
   fechaBonita,
   fechaDesdeTexto,
@@ -23,16 +23,17 @@ import {
   horaYaPaso,
   textoFecha,
 } from '../fechas';
-import type { Formulario } from '../types';
+import type { Formulario, Servicio } from '../types';
 
 const formatoPrecio = new Intl.NumberFormat('es-EC', {
   style: 'currency',
   currency: 'USD',
-  maximumFractionDigits: 0,
+  maximumFractionDigits: 2,
 });
 
 type Props = {
   styles: Record<string, any>;
+  servicios: Servicio[];
   formulario: Formulario;
   minimo: string;
   guardando: boolean;
@@ -54,6 +55,7 @@ type Props = {
 
 export function ReservarScreen({
   styles,
+  servicios,
   formulario,
   minimo,
   guardando,
@@ -72,7 +74,7 @@ export function ReservarScreen({
   horariosOcupados,
   onEnviar,
 }: Props) {
-  const servicioElegido = SERVICIOS.find((s) => s.nombre === formulario.servicio);
+  const servicioElegido = servicios.find((s) => s.nombre === formulario.servicio);
 
   const paso1Completo =
     formulario.nombre.trim().length >= 3 &&
@@ -574,7 +576,7 @@ export function ReservarScreen({
               </Pressable>
             </View>
             <ScrollView contentContainerStyle={r.modalScroll}>
-              {SERVICIOS.map((servicio) => {
+              {servicios.map((servicio) => {
                 const activo = formulario.servicio === servicio.nombre;
                 return (
                   <Pressable

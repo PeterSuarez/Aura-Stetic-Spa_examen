@@ -19,6 +19,44 @@ app.use(express.json({ limit: '1mb' }));
 app.post('/api/admin/sesion', auth.iniciarSesion);
 app.delete('/api/admin/sesion', auth.exigirAdministrador, auth.cerrarSesion);
 
+app.get('/api/servicios', async (_req, res) => {
+  try {
+    const servicios = await db.listarServicios();
+    return res.json(servicios);
+  } catch (error) {
+    console.error('Error al listar servicios:', error);
+    return res.status(500).json({ errores: ['No se pudieron cargar los servicios.'] });
+  }
+});
+
+app.put('/api/servicios/:nombre/precio', auth.exigirAdministrador, async (req, res) => {
+  const nombre = String(req.params.nombre ?? '').trim();
+  const precio = req.body?.precio;
+
+  if (!nombre) {
+    return res.status(400).json({ errores: ['El nombre del servicio no es válido.'] });
+  }
+  if (typeof precio !== 'number' || !Number.isFinite(precio) || precio < 0 || precio > 10000
+      || Math.abs(precio * 100 - Math.round(precio * 100)) > 1e-8) {
+    return res.status(400).json({ errores: ['El precio no es válido.'] });
+  }
+
+  try {
+    const actualizadas = await db.actualizarPrecioServicio(nombre, precio);
+    if (actualizadas === 0) {
+      return res.status(404).json({ errores: ['Servicio no encontrado.'] });
+    }
+
+    return res.json({
+      mensaje: 'Precio actualizado correctamente.',
+      servicio: { nombre, precio },
+    });
+  } catch (error) {
+    console.error('Error al actualizar precio:', error);
+    return res.status(500).json({ errores: ['No se pudo actualizar el precio.'] });
+  }
+});
+
 app.get('/api/reservas/disponibilidad', async (req, res) => {
   const fecha = String(req.query.fecha ?? '').trim();
   if (!/^\d{4}-\d{2}-\d{2}$/.test(fecha)) {
@@ -63,17 +101,29 @@ app.post('/api/reservas', async (req, res) => {
   if (!valido) {
     return res.status(400).json({ errores });
   }
+  const precioEsperado = req.body?.precioEsperado;
+  if (precioEsperado !== undefined && (typeof precioEsperado !== 'number'
+      || !Number.isFinite(precioEsperado) || precioEsperado < 0)) {
+    return res.status(400).json({ errores: ['El precio indicado no es válido.'] });
+  }
 
   try {
-    const id = await db.agregar(datos);
+    const { id, precio } = await db.agregar(datos, precioEsperado);
     return res.status(201).json({
-      id: Number(id),
+      id,
       ...datos,
+      precio,
       estado: 'pendiente',
     });
   } catch (error) {
     if (error.code === 'HORARIO_OCUPADO') {
       return res.status(409).json({ errores: [error.message] });
+    }
+    if (error.code === 'PRECIO_CAMBIO') {
+      return res.status(409).json({ codigo: error.code, errores: [error.message] });
+    }
+    if (error.code === 'SERVICIO_NO_ENCONTRADO') {
+      return res.status(400).json({ errores: [error.message] });
     }
     console.error('Error al guardar reserva:', error);
     return res.status(500).json({ errores: ['No se pudo guardar la reserva.'] });

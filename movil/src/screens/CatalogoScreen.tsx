@@ -6,10 +6,11 @@ import {
   Text,
   View,
 } from 'react-native';
-import { SERVICIOS } from '../datos';
+import type { Servicio } from '../types';
 
 type Props = {
   styles: Record<string, any>;
+  servicios: Servicio[];
   onReservarPestana: () => void;
   onReservarServicio: (servicio: string) => void;
   onAbrirEnlace: (url: string) => void;
@@ -31,10 +32,11 @@ const IMAGEN_CATEGORIA = {
 const formatoPrecio = new Intl.NumberFormat('es-EC', {
   style: 'currency',
   currency: 'USD',
-  maximumFractionDigits: 0,
+  maximumFractionDigits: 2,
 });
 
 export function CatalogoScreen({
+  servicios,
   onReservarPestana,
   onReservarServicio,
   onAbrirEnlace,
@@ -81,7 +83,7 @@ export function CatalogoScreen({
             resizeMode="cover"
           />
 
-          {SERVICIOS.filter((s) => s.categoria === categoria).map((servicio) => (
+          {servicios.filter((s) => s.categoria === categoria).map((servicio) => (
             <View key={servicio.nombre} style={e.servicioCard}>
               <Image
                 source={servicio.imagen}

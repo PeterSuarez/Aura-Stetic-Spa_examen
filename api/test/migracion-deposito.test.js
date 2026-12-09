@@ -35,9 +35,10 @@ for (const nombreNotNull of [true, false]) {
       const [reserva] = db.listar();
       assert.equal(reserva.comprobante, 'imagen-antigua');
       assert.equal(reserva.numeroComprobante, null);
+      assert.equal(reserva.precio, null);
       db.agregar({
         nombre: 'Luis',
-        servicio: 'Facial',
+        servicio: 'Limpieza básica',
         fecha: '2099-12-31',
         hora: '09:00',
         numeroComprobante: '00123',
@@ -45,6 +46,13 @@ for (const nombreNotNull of [true, false]) {
         fechaDeposito: '2099-12-29',
       });
       assert.equal(db.listar()[1].numeroComprobante, '00123');
+      assert.equal(db.listar()[1].precio, 25);
+      db.actualizarPrecioServicio('Limpieza básica', 50);
+      db.cerrar();
+      db.iniciar(archivo);
+      assert.equal(db.listar()[0].precio, null);
+      assert.equal(db.listar()[1].precio, 25);
+      assert.equal(db.listarServicios().find((servicio) => servicio.nombre === 'Limpieza básica').precio, 50);
     } finally {
       if (original?.open) original.close();
       db.cerrar();

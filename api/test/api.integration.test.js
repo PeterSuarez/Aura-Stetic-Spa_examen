@@ -12,6 +12,7 @@ const app = require('../src/app');
 
 let servidor;
 let url;
+let urlServicios;
 let idReserva;
 let token;
 
@@ -19,6 +20,7 @@ before(async () => {
   servidor = app.listen(0, '127.0.0.1');
   await once(servidor, 'listening');
   url = `http://127.0.0.1:${servidor.address().port}/api/reservas`;
+  urlServicios = `http://127.0.0.1:${servidor.address().port}/api/servicios`;
   const respuesta = await fetch(url.replace('/reservas', '/admin/sesion'), {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
@@ -75,12 +77,96 @@ test('GET devuelve las reservas guardadas', async () => {
   assert.equal(reservas[0].id, idReserva);
 });
 
+test('GET /api/servicios devuelve el tarifario', async () => {
+  const respuesta = await fetch(urlServicios);
+  assert.equal(respuesta.status, 200);
+  const servicios = await respuesta.json();
+  assert.ok(Array.isArray(servicios));
+  assert.ok(servicios.length > 0);
+  const limpieza = servicios.find((servicio) => servicio.nombre === 'Limpieza básica');
+  assert.equal(limpieza.precio, 25);
+});
+
+test('PUT /api/servicios/:nombre/precio actualiza el precio con sesión admin', async () => {
+  const nombreServicio = encodeURIComponent('Limpieza básica');
+  const respuesta = await fetch(`${urlServicios}/${nombreServicio}/precio`, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+    body: JSON.stringify({ precio: 33 }),
+  });
+  assert.equal(respuesta.status, 200);
+
+  const servicios = await (await fetch(urlServicios)).json();
+  const limpieza = servicios.find((servicio) => servicio.nombre === 'Limpieza básica');
+  assert.equal(limpieza.precio, 33);
+});
+
+test('cada reserva conserva el precio vigente y rechaza precios desactualizados', async () => {
+  const datos = {
+    nombre: 'Ana Pérez',
+    telefono: '0991234567',
+    servicio: 'Tratamiento despigmentante',
+    fecha: '2099-12-30',
+    hora: '08:00',
+    numeroComprobante: '123456789',
+    banco: 'Banco Pichincha',
+    fechaDeposito: '2099-12-29',
+    precioEsperado: 40,
+    precio: 1,
+  };
+  const primera = await enviar(datos);
+  assert.equal(primera.status, 201);
+  const reservaAnterior = await primera.json();
+  assert.equal(reservaAnterior.precio, 40);
+
+  const cambiar = await fetch(`${urlServicios}/${encodeURIComponent(datos.servicio)}/precio`, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+    body: JSON.stringify({ precio: 45.50 }),
+  });
+  assert.equal(cambiar.status, 200);
+
+  const desactualizada = await enviar({ ...datos, hora: '09:00' });
+  assert.equal(desactualizada.status, 409);
+  assert.equal((await desactualizada.json()).codigo, 'PRECIO_CAMBIO');
+  const segunda = await enviar({ ...datos, hora: '09:00', precioEsperado: 45.50 });
+  assert.equal(segunda.status, 201);
+  const reservaNueva = await segunda.json();
+  assert.equal(reservaNueva.precio, 45.50);
+
+  const admin = await (await fetch(url, { headers: { Authorization: `Bearer ${token}` } })).json();
+  const cliente = await (await fetch(`${url}/consulta`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ telefono: datos.telefono }),
+  })).json();
+  for (const reservas of [admin, cliente]) {
+    assert.equal(reservas.find((r) => r.id === reservaAnterior.id).precio, 40);
+    assert.equal(reservas.find((r) => r.id === reservaNueva.id).precio, 45.50);
+  }
+  for (const reserva of [reservaAnterior, reservaNueva]) {
+    assert.equal((await fetch(`${url}/${reserva.id}`, {
+      method: 'DELETE', headers: { Authorization: `Bearer ${token}` },
+    })).status, 204);
+  }
+});
+
+test('rechaza reservar un tratamiento inexistente', async () => {
+  const respuesta = await enviar({
+    nombre: 'Ana Pérez', telefono: '0991234567', servicio: 'Inexistente',
+    fecha: '2099-12-30', hora: '10:00', numeroComprobante: '123',
+    banco: 'Banco Pichincha', fechaDeposito: '2099-12-29',
+  });
+  assert.equal(respuesta.status, 400);
+});
+
 test('las operaciones administrativas rechazan sesiones ausentes o inválidas', async () => {
   for (const [ruta, opciones] of [
     [url, {}],
     [url, { headers: { Authorization: 'Bearer invalido' } }],
     [`${url}/${idReserva}`, { method: 'DELETE' }],
     [`${url}/${idReserva}/estado`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ estado: 'confirmada' }) }],
+    [`${urlServicios}/${encodeURIComponent('Limpieza básica')}/precio`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ precio: 20 }) }],
   ]) {
     assert.equal((await fetch(ruta, opciones)).status, 401);
   }

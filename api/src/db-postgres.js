@@ -1,4 +1,5 @@
 const { Pool } = require('pg');
+const { SERVICIOS_BASE } = require('./servicios');
 
 const ESTADOS = ['pendiente', 'confirmada', 'atendida', 'cancelada'];
 
@@ -51,6 +52,7 @@ async function iniciar(config = process.env.DATABASE_URL) {
       numeroComprobante TEXT,
       banco TEXT,
       fechaDeposito TEXT,
+      precio NUMERIC(10, 2),
       estado TEXT NOT NULL DEFAULT 'pendiente'
         CHECK (estado IN ('pendiente', 'confirmada', 'atendida', 'cancelada'))
     )
@@ -60,6 +62,7 @@ async function iniciar(config = process.env.DATABASE_URL) {
   await pool.query('ALTER TABLE reservas ADD COLUMN IF NOT EXISTS numeroComprobante TEXT');
   await pool.query('ALTER TABLE reservas ADD COLUMN IF NOT EXISTS banco TEXT');
   await pool.query('ALTER TABLE reservas ADD COLUMN IF NOT EXISTS fechaDeposito TEXT');
+  await pool.query('ALTER TABLE reservas ADD COLUMN IF NOT EXISTS precio NUMERIC(10, 2)');
   await pool.query(`
     ALTER TABLE reservas ADD COLUMN IF NOT EXISTS estado TEXT
   `);
@@ -80,6 +83,18 @@ async function iniciar(config = process.env.DATABASE_URL) {
     ON reservas (fecha, hora)
     WHERE estado <> 'cancelada'
   `);
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS servicios (
+      nombre TEXT PRIMARY KEY,
+      precio NUMERIC(10, 2) NOT NULL CHECK (precio >= 0)
+    )
+  `);
+  for (const servicio of SERVICIOS_BASE) {
+    await pool.query(
+      'INSERT INTO servicios (nombre, precio) VALUES ($1, $2) ON CONFLICT (nombre) DO NOTHING',
+      [servicio.nombre, servicio.precio],
+    );
+  }
 }
 
 async function cerrar() {
@@ -92,7 +107,7 @@ async function cerrar() {
 async function listar() {
   const resultado = await pool.query(`
     SELECT id, nombre, telefono, servicio, fecha, hora, notas,
-      numerocomprobante AS "numeroComprobante", banco, fechadeposito AS "fechaDeposito", estado
+      numerocomprobante AS "numeroComprobante", banco, fechadeposito AS "fechaDeposito", precio::float8 AS precio, estado
     FROM reservas
     ORDER BY fecha ASC NULLS LAST, hora ASC NULLS LAST
   `);
@@ -101,14 +116,14 @@ async function listar() {
 
 async function listarPorTelefono(telefono) {
   const resultado = await pool.query(`
-    SELECT id, nombre, telefono, servicio, fecha, hora, estado
+    SELECT id, nombre, telefono, servicio, fecha, hora, precio::float8 AS precio, estado
     FROM reservas WHERE telefono = $1
     ORDER BY fecha ASC NULLS LAST, hora ASC NULLS LAST
   `, [telefono]);
   return resultado.rows;
 }
 
-async function agregar({ nombre, telefono, servicio, fecha, hora, notas, numeroComprobante, banco, fechaDeposito }) {
+async function agregar({ nombre, telefono, servicio, fecha, hora, notas, numeroComprobante, banco, fechaDeposito }, precioEsperado) {
   const cliente = await pool.connect();
 
   try {
@@ -134,10 +149,26 @@ async function agregar({ nombre, telefono, servicio, fecha, hora, notas, numeroC
       throw error;
     }
 
+    const servicioActual = await cliente.query(
+      'SELECT precio::float8 AS precio FROM servicios WHERE nombre = $1 FOR SHARE',
+      [servicio],
+    );
+    if (!servicioActual.rowCount) {
+      const error = new Error('El tratamiento seleccionado no está disponible.');
+      error.code = 'SERVICIO_NO_ENCONTRADO';
+      throw error;
+    }
+    const precio = servicioActual.rows[0].precio;
+    if (precioEsperado !== undefined && precioEsperado !== precio) {
+      const error = new Error('El precio del tratamiento cambió. Revisa el precio actualizado antes de reservar.');
+      error.code = 'PRECIO_CAMBIO';
+      throw error;
+    }
+
     const resultado = await cliente.query(`
       INSERT INTO reservas
-        (nombre, telefono, servicio, fecha, hora, notas, numeroComprobante, banco, fechaDeposito)
-      VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+        (nombre, telefono, servicio, fecha, hora, notas, numeroComprobante, banco, fechaDeposito, precio)
+      VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
       RETURNING id
     `, [
       nombre,
@@ -149,10 +180,11 @@ async function agregar({ nombre, telefono, servicio, fecha, hora, notas, numeroC
       numeroComprobante,
       banco,
       fechaDeposito,
+      precio,
     ]);
 
     await cliente.query('COMMIT');
-    return Number(resultado.rows[0].id);
+    return { id: Number(resultado.rows[0].id), precio };
   } catch (error) {
     await cliente.query('ROLLBACK');
 
@@ -200,6 +232,23 @@ async function horariosOcupados(fecha) {
   return resultado.rows.map(({ hora }) => hora);
 }
 
+async function listarServicios() {
+  const resultado = await pool.query(`
+    SELECT nombre, precio::float8 AS precio
+    FROM servicios
+    ORDER BY nombre ASC
+  `);
+  return resultado.rows;
+}
+
+async function actualizarPrecioServicio(nombre, precio) {
+  const resultado = await pool.query(
+    'UPDATE servicios SET precio = $1 WHERE nombre = $2',
+    [precio, nombre],
+  );
+  return resultado.rowCount;
+}
+
 module.exports = {
   ESTADOS,
   iniciar,
@@ -210,4 +259,6 @@ module.exports = {
   eliminar,
   cambiarEstado,
   horariosOcupados,
+  listarServicios,
+  actualizarPrecioServicio,
 };

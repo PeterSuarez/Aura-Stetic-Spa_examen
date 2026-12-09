@@ -1,0 +1,33 @@
+const SERVICIOS_BASE = [
+  { nombre: 'Limpieza básica', precio: 25 },
+  { nombre: 'Facial hidratante relax', precio: 30 },
+  { nombre: 'Facial renueva tu luminosidad', precio: 30 },
+  { nombre: 'Limpieza profunda hidratante', precio: 35 },
+  { nombre: 'Limpieza profunda detox', precio: 35 },
+  { nombre: 'Tratamiento anti-acné', precio: 40 },
+  { nombre: 'Tratamiento despigmentante', precio: 40 },
+  { nombre: 'Facial corea Glow', precio: 50 },
+  { nombre: 'Facial Glass skin PDRN', precio: 60 },
+  { nombre: 'Facial lifting con radiofrecuencia', precio: 40 },
+  { nombre: 'Corrección de textura y cicatrices', precio: 50 },
+  { nombre: 'Facial Glow con ultrasonido', precio: 35 },
+  { nombre: 'Masaje relajante cuerpo completo', precio: 25 },
+  { nombre: 'Masaje relajante · 1 zona localizada', precio: 15 },
+  { nombre: 'Masaje relajante con acupuntura', precio: 30 },
+  { nombre: 'Maderoterapia', precio: 25 },
+  { nombre: 'Drenaje linfático', precio: 20 },
+  { nombre: 'Limpieza profunda de espalda', precio: 35 },
+  { nombre: 'Despigmentación química', precio: 40 },
+  { nombre: 'Drenaje reductor térmico', precio: 45 },
+  { nombre: 'Moldeo corporal intensivo', precio: 60 },
+  { nombre: 'Cejas laminadas', precio: 20 },
+  { nombre: 'Cejas henna', precio: 15 },
+  { nombre: 'Laminado / Henna', precio: 25 },
+  { nombre: 'Micropigmentación efecto polvo', precio: 100 },
+  { nombre: 'Lifting de pestañas', precio: 25 },
+  { nombre: 'Lifting efecto rímel', precio: 30 },
+];
+
+module.exports = {
+  SERVICIOS_BASE,
+};

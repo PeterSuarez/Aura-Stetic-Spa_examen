@@ -1,5 +1,6 @@
 const path = require('node:path');
 const Database = require('better-sqlite3');
+const { SERVICIOS_BASE } = require('./servicios');
 
 let db;
 
@@ -34,6 +35,8 @@ function iniciar(
 
   if (!tabla) {
     crearTablaReservas();
+    crearTablaPreciosServicios();
+    sembrarPreciosServicios();
     return;
   }
 
@@ -75,6 +78,9 @@ function iniciar(
     if (!nombres.has('numeroComprobante')) db.exec('ALTER TABLE reservas ADD COLUMN numeroComprobante TEXT');
     if (!nombres.has('banco')) db.exec('ALTER TABLE reservas ADD COLUMN banco TEXT');
     if (!nombres.has('fechaDeposito')) db.exec('ALTER TABLE reservas ADD COLUMN fechaDeposito TEXT');
+    if (!nombres.has('precio')) db.exec('ALTER TABLE reservas ADD COLUMN precio REAL');
+    crearTablaPreciosServicios();
+    sembrarPreciosServicios();
 
     return;
   }
@@ -101,6 +107,7 @@ function iniciar(
       numeroComprobante TEXT,
       banco TEXT,
       fechaDeposito TEXT,
+      precio REAL,
       ${COLUMNA_ESTADO}
     )`);
 
@@ -113,7 +120,7 @@ function iniciar(
       : "'pendiente'";
 
     db.exec(`INSERT INTO reservas_nueva
-      (id, nombre, telefono, servicio, fecha, hora, notas, comprobante, numeroComprobante, banco, fechaDeposito, estado)
+      (id, nombre, telefono, servicio, fecha, hora, notas, comprobante, numeroComprobante, banco, fechaDeposito, precio, estado)
       SELECT
         id,
         COALESCE(nombre, ''),
@@ -126,12 +133,15 @@ function iniciar(
         ${expresion('numeroComprobante')},
         ${expresion('banco')},
         ${expresion('fechaDeposito')},
+        ${expresion('precio')},
         ${estado}
       FROM reservas`);
 
     db.exec('DROP TABLE reservas');
     db.exec('ALTER TABLE reservas_nueva RENAME TO reservas');
   })();
+  crearTablaPreciosServicios();
+  sembrarPreciosServicios();
 }
 
 function cerrar() {
@@ -152,17 +162,38 @@ function crearTablaReservas() {
     numeroComprobante TEXT,
     banco TEXT,
     fechaDeposito TEXT,
+    precio REAL,
     ${COLUMNA_ESTADO}
   )`);
+}
+
+function crearTablaPreciosServicios() {
+  db.exec(`CREATE TABLE IF NOT EXISTS servicios (
+    nombre TEXT PRIMARY KEY,
+    precio REAL NOT NULL CHECK (precio >= 0)
+  )`);
+}
+
+function sembrarPreciosServicios() {
+  const insertar = db.prepare(`
+    INSERT OR IGNORE INTO servicios (nombre, precio)
+    VALUES (?, ?)
+  `);
+  const transaccion = db.transaction((servicios) => {
+    for (const servicio of servicios) {
+      insertar.run(servicio.nombre, servicio.precio);
+    }
+  });
+  transaccion(SERVICIOS_BASE);
 }
 
 const listar = () =>
   db.prepare('SELECT * FROM reservas ORDER BY fecha, hora').all();
 
 const listarPorTelefono = (telefono) =>
-  db.prepare('SELECT id, nombre, telefono, servicio, fecha, hora, estado FROM reservas WHERE telefono = ? ORDER BY fecha, hora').all(telefono);
+  db.prepare('SELECT id, nombre, telefono, servicio, fecha, hora, precio, estado FROM reservas WHERE telefono = ? ORDER BY fecha, hora').all(telefono);
 
-const agregar = ({ nombre, telefono, servicio, fecha, hora, notas, numeroComprobante, banco, fechaDeposito }) =>
+const agregar = ({ nombre, telefono, servicio, fecha, hora, notas, numeroComprobante, banco, fechaDeposito }, precioEsperado) =>
   db.transaction(() => {
     const ocupada = db.prepare(`
       SELECT id FROM reservas
@@ -175,9 +206,21 @@ const agregar = ({ nombre, telefono, servicio, fecha, hora, notas, numeroComprob
       throw error;
     }
 
-    return db.prepare(`INSERT INTO reservas
-      (nombre, telefono, servicio, fecha, hora, notas, numeroComprobante, banco, fechaDeposito)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`)
+    const servicioActual = db.prepare('SELECT precio FROM servicios WHERE nombre = ?').get(servicio);
+    if (!servicioActual) {
+      const error = new Error('El tratamiento seleccionado no está disponible.');
+      error.code = 'SERVICIO_NO_ENCONTRADO';
+      throw error;
+    }
+    if (precioEsperado !== undefined && precioEsperado !== servicioActual.precio) {
+      const error = new Error('El precio del tratamiento cambió. Revisa el precio actualizado antes de reservar.');
+      error.code = 'PRECIO_CAMBIO';
+      throw error;
+    }
+
+    const id = db.prepare(`INSERT INTO reservas
+      (nombre, telefono, servicio, fecha, hora, notas, numeroComprobante, banco, fechaDeposito, precio)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`)
       .run(
         nombre,
         telefono || null,
@@ -188,8 +231,10 @@ const agregar = ({ nombre, telefono, servicio, fecha, hora, notas, numeroComprob
         numeroComprobante,
         banco,
         fechaDeposito,
+        servicioActual.precio,
       ).lastInsertRowid;
-  })();
+    return { id: Number(id), precio: servicioActual.precio };
+  }).immediate();
 
 const horariosOcupados = (fecha) =>
   db.prepare(`
@@ -209,6 +254,12 @@ function cambiarEstado(id, estado) {
     .run(estado, id).changes;
 }
 
+const listarServicios = () =>
+  db.prepare('SELECT nombre, precio FROM servicios ORDER BY nombre COLLATE NOCASE').all();
+
+const actualizarPrecioServicio = (nombre, precio) =>
+  db.prepare('UPDATE servicios SET precio = ? WHERE nombre = ?').run(precio, nombre).changes;
+
 module.exports = {
   ESTADOS,
   iniciar,
@@ -219,4 +270,6 @@ module.exports = {
   eliminar,
   cambiarEstado,
   horariosOcupados,
+  listarServicios,
+  actualizarPrecioServicio,
 };

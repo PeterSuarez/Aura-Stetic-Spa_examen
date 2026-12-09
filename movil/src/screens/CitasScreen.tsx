@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { LinearGradient } from 'expo-linear-gradient';
 import {
   ActivityIndicator,
@@ -6,20 +7,22 @@ import {
   ScrollView,
   StyleSheet,
   Text,
+  TextInput,
   View,
 } from 'react-native';
-import { ESTADOS, NOMBRES_ESTADO, SERVICIOS } from '../datos';
+import { ESTADOS, NOMBRES_ESTADO } from '../datos';
 import { fechaBonita, horaBonita } from '../fechas';
-import type { EstadoReserva, Reserva } from '../types';
+import type { EstadoReserva, Reserva, Servicio } from '../types';
 
 const formatoPrecio = new Intl.NumberFormat('es-EC', {
   style: 'currency',
   currency: 'USD',
-  maximumFractionDigits: 0,
+  maximumFractionDigits: 2,
 });
 
 type Props = {
   styles: Record<string, any>;
+  servicios: Servicio[];
   citas: Reserva[];
   citasVisibles: Reserva[];
   filtroEstado: EstadoReserva | 'todas';
@@ -30,11 +33,14 @@ type Props = {
   onCambiarEstado: (cita: Reserva, estado: EstadoReserva) => void;
   onAbrirWhatsApp: (cita: Reserva) => void;
   onEliminar: (cita: Reserva) => void;
+  actualizandoPrecio: string;
+  onActualizarPrecio: (nombre: string, precio: number) => void;
   onCerrarSesion: () => void;
   soloLectura: boolean;
 };
 
 export function CitasScreen({
+  servicios,
   citas,
   citasVisibles,
   filtroEstado,
@@ -45,9 +51,14 @@ export function CitasScreen({
   onCambiarEstado,
   onAbrirWhatsApp,
   onEliminar,
+  actualizandoPrecio,
+  onActualizarPrecio,
   onCerrarSesion,
   soloLectura,
 }: Props) {
+  const [preciosEditables, setPreciosEditables] = useState<Record<string, string>>({});
+  const [apartadoAdmin, setApartadoAdmin] = useState<'citas' | 'precios'>('citas');
+
   const conteos: Record<EstadoReserva | 'todas', number> = {
     todas: citas.length,
     pendiente: citas.filter((c) => (c.estado || 'pendiente') === 'pendiente').length,
@@ -114,7 +125,102 @@ export function CitasScreen({
         </View>
       </LinearGradient>
 
+      {!soloLectura ? (
+        <View style={e.apartadoAdminFila}>
+          <Pressable
+            accessibilityRole="button"
+            style={({ pressed }) => [
+              e.apartadoAdminBtn,
+              apartadoAdmin === 'citas' && e.apartadoAdminBtnActivo,
+              pressed && e.presionado,
+            ]}
+            onPress={() => setApartadoAdmin('citas')}
+          >
+            <Text
+              style={[
+                e.apartadoAdminBtnTexto,
+                apartadoAdmin === 'citas' && e.apartadoAdminBtnTextoActivo,
+              ]}
+            >
+              Citas agendadas
+            </Text>
+          </Pressable>
+          <Pressable
+            accessibilityRole="button"
+            style={({ pressed }) => [
+              e.apartadoAdminBtn,
+              apartadoAdmin === 'precios' && e.apartadoAdminBtnActivo,
+              pressed && e.presionado,
+            ]}
+            onPress={() => setApartadoAdmin('precios')}
+          >
+            <Text
+              style={[
+                e.apartadoAdminBtnTexto,
+                apartadoAdmin === 'precios' && e.apartadoAdminBtnTextoActivo,
+              ]}
+            >
+              Precios
+            </Text>
+          </Pressable>
+        </View>
+      ) : null}
+
+      {!soloLectura && apartadoAdmin === 'precios' ? (
+        <View style={e.preciosPanel}>
+          <Text style={e.preciosTitulo}>Precios de tratamientos</Text>
+          <Text style={e.preciosSubtitulo}>
+            Este apartado es exclusivo de administrador.
+          </Text>
+
+          {servicios.map((servicio) => {
+            const valor = preciosEditables[servicio.nombre] ?? String(servicio.precio);
+            const numero = Number(valor);
+            const cambioValido = /^\d+(\.\d{1,2})?$/.test(valor) && Number.isFinite(numero) && numero >= 0;
+            const cambioPendiente = cambioValido && numero !== servicio.precio;
+            const guardando = actualizandoPrecio === servicio.nombre;
+            return (
+              <View key={servicio.nombre} style={e.precioFila}>
+                <View style={e.precioInfo}>
+                  <Text style={e.precioNombre} numberOfLines={2}>{servicio.nombre}</Text>
+                  <Text style={e.precioActual}>
+                    Actual: {formatoPrecio.format(servicio.precio)}
+                  </Text>
+                </View>
+
+                <TextInput
+                  value={valor}
+                  onChangeText={(texto) => {
+                    const limpio = texto.replace(',', '.').replace(/[^\d.]/g, '');
+                    setPreciosEditables((actual) => ({ ...actual, [servicio.nombre]: limpio }));
+                  }}
+                  style={e.precioInput}
+                  keyboardType="decimal-pad"
+                  placeholder="0"
+                  placeholderTextColor="#a3948d"
+                />
+                <Pressable
+                  accessibilityRole="button"
+                  disabled={!cambioPendiente || guardando}
+                  style={({ pressed }) => [
+                    e.precioGuardarBtn,
+                    (!cambioPendiente || guardando) && e.precioGuardarBtnDeshabilitado,
+                    pressed && cambioPendiente && !guardando && e.presionado,
+                  ]}
+                  onPress={() => onActualizarPrecio(servicio.nombre, numero)}
+                >
+                  <Text style={e.precioGuardarTexto}>
+                    {guardando ? 'Guardando…' : 'Guardar'}
+                  </Text>
+                </Pressable>
+              </View>
+            );
+          })}
+        </View>
+      ) : null}
+
       {/* FILTROS */}
+      {soloLectura || apartadoAdmin === 'citas' ? (
       <ScrollView
         horizontal
         showsHorizontalScrollIndicator={false}
@@ -141,9 +247,10 @@ export function CitasScreen({
           );
         })}
       </ScrollView>
+      ) : null}
 
       {/* LISTA */}
-      {cargandoCitas ? (
+      {!soloLectura && apartadoAdmin === 'precios' ? null : cargandoCitas ? (
         <View style={e.estadoCaja}>
           <ActivityIndicator size="small" color="#8a5d50" />
           <Text style={e.estadoLista}>Cargando citas…</Text>
@@ -175,7 +282,7 @@ export function CitasScreen({
         citasVisibles.map((cita) => {
           const estadoActual = (cita.estado || 'pendiente') as EstadoReserva;
           const color = COLOR_ESTADO[estadoActual] ?? COLOR_ESTADO_DEFECTO;
-          const servicioInfo = SERVICIOS.find((s) => s.nombre === cita.servicio);
+          const servicioInfo = servicios.find((s) => s.nombre === cita.servicio);
           const fechaTexto = cita.fecha ? fechaBonita(cita.fecha) : 'Fecha pendiente';
 
           return (
@@ -214,11 +321,13 @@ export function CitasScreen({
                     <Text style={e.servicioLabel}>TRATAMIENTO</Text>
                     <Text style={e.citaServicio}>{cita.servicio}</Text>
                   </View>
-                  {servicioInfo ? (
+                  {cita.precio != null ? (
                     <Text style={e.servicioPrecio}>
-                      {formatoPrecio.format(servicioInfo.precio)}
+                      {formatoPrecio.format(cita.precio)}
                     </Text>
-                  ) : null}
+                  ) : (
+                    <Text style={e.servicioPrecio}>Precio no registrado</Text>
+                  )}
                 </View>
 
                 {/* Fecha, hora y teléfono */}
@@ -482,6 +591,100 @@ const e = StyleSheet.create({
   },
   filtroTexto: { color: COLOR.textoSuave, fontSize: 13, fontWeight: '600' },
   filtroTextoActivo: { color: '#ffffff', fontWeight: '700' },
+
+  // Apartados admin
+  apartadoAdminFila: {
+    flexDirection: 'row',
+    gap: 8,
+    marginBottom: 12,
+  },
+  apartadoAdminBtn: {
+    backgroundColor: COLOR.tarjeta,
+    borderColor: COLOR.borde,
+    borderRadius: 999,
+    borderWidth: 1,
+    paddingHorizontal: 14,
+    paddingVertical: 8,
+  },
+  apartadoAdminBtnActivo: {
+    backgroundColor: COLOR.principal,
+    borderColor: COLOR.principal,
+  },
+  apartadoAdminBtnTexto: {
+    color: COLOR.textoSuave,
+    fontSize: 13,
+    fontWeight: '700',
+  },
+  apartadoAdminBtnTextoActivo: {
+    color: '#ffffff',
+  },
+
+  // Precios admin
+  preciosPanel: {
+    backgroundColor: COLOR.tarjeta,
+    borderColor: COLOR.borde,
+    borderRadius: 16,
+    borderWidth: 1,
+    gap: 10,
+    marginBottom: 16,
+    padding: 14,
+  },
+  preciosTitulo: {
+    color: COLOR.principalOscuro,
+    fontSize: 16,
+    fontWeight: '800',
+  },
+  preciosSubtitulo: {
+    color: COLOR.textoSuave,
+    fontSize: 12,
+    lineHeight: 17,
+    marginBottom: 2,
+  },
+  precioFila: {
+    alignItems: 'center',
+    flexDirection: 'row',
+    gap: 8,
+  },
+  precioInfo: {
+    flex: 1,
+    minWidth: 0,
+  },
+  precioNombre: {
+    color: COLOR.texto,
+    fontSize: 13,
+    fontWeight: '700',
+  },
+  precioActual: {
+    color: COLOR.textoSuave,
+    fontSize: 11,
+    marginTop: 1,
+  },
+  precioInput: {
+    backgroundColor: COLOR.fondoSuave,
+    borderColor: COLOR.borde,
+    borderRadius: 10,
+    borderWidth: 1,
+    color: COLOR.texto,
+    fontSize: 13,
+    minWidth: 72,
+    paddingHorizontal: 10,
+    paddingVertical: 8,
+    textAlign: 'right',
+  },
+  precioGuardarBtn: {
+    backgroundColor: COLOR.principal,
+    borderRadius: 10,
+    paddingHorizontal: 12,
+    paddingVertical: 9,
+  },
+  precioGuardarBtnDeshabilitado: {
+    backgroundColor: '#ccb3a9',
+  },
+  precioGuardarTexto: {
+    color: '#ffffff',
+    fontSize: 12,
+    fontWeight: '700',
+  },
 
   // Estados de lista
   estadoCaja: {

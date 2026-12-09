@@ -37,6 +37,7 @@ import type {
   Reserva,
   RolSesion,
   Servicio,
+  ServicioBase,
 } from './src/types';
 
 const URL_CONFIGURADA = process.env.EXPO_PUBLIC_API_URL?.trim();
@@ -70,20 +71,21 @@ function ordenarCitas(a: Reserva, b: Reserva): number {
 }
 
 function aplicarPreciosServicios(
-  serviciosBase: Servicio[],
-  serviciosApi: Array<{ nombre: string; precio: number }>,
+  serviciosBase: ServicioBase[],
+  serviciosApi: Array<{ nombre: string; precio: number; activo: boolean }>,
 ): Servicio[] {
-  const precios = new Map(
+  const servicios = new Map(
     serviciosApi
       .filter((servicio) => typeof servicio?.nombre === 'string'
         && typeof servicio?.precio === 'number'
-        && Number.isFinite(servicio.precio))
-      .map((servicio) => [servicio.nombre, servicio.precio]),
+        && Number.isFinite(servicio.precio)
+        && typeof servicio.activo === 'boolean')
+      .map((servicio) => [servicio.nombre, servicio]),
   );
   return serviciosBase.map((servicio) => {
-    const precio = precios.get(servicio.nombre);
-    if (precio === undefined) throw new Error('La API devolvió un tarifario incompleto.');
-    return { ...servicio, precio };
+    const actualizado = servicios.get(servicio.nombre);
+    if (!actualizado) throw new Error('La API devolvió un catálogo incompleto.');
+    return { ...servicio, precio: actualizado.precio, activo: actualizado.activo };
   });
 }
 
@@ -93,8 +95,10 @@ export default function App() {
   const [rolSesion, setRolSesion] = useState<RolSesion>('cliente');
   const [telefonoCliente, setTelefonoCliente] = useState('');
   const [tokenAdmin, setTokenAdmin] = useState('');
-  const [servicios, setServicios] = useState<Servicio[]>(SERVICIOS_BASE);
+  const [servicios, setServicios] = useState<Servicio[]>([]);
+  const [errorServicios, setErrorServicios] = useState('');
   const [actualizandoPrecio, setActualizandoPrecio] = useState('');
+  const [actualizandoDisponibilidad, setActualizandoDisponibilidad] = useState('');
   const solicitudPrecios = useRef(0);
   const [formulario, setFormulario] = useState<Formulario>({
     nombre: '',
@@ -134,9 +138,14 @@ export default function App() {
       const actualizados = aplicarPreciosServicios(SERVICIOS_BASE, contenido);
       if (solicitud !== solicitudPrecios.current) return false;
       setServicios(actualizados);
+      setErrorServicios('');
       return true;
     } catch (error) {
-      console.error('Error al cargar precios:', error);
+      console.error('Error al cargar tratamientos:', error);
+      if (solicitud === solicitudPrecios.current) {
+        setServicios([]);
+        setErrorServicios('No se pudieron cargar los tratamientos actualizados.');
+      }
       return false;
     }
   };
@@ -239,6 +248,7 @@ export default function App() {
     }
     setPestana(siguiente);
     if (siguiente === 'citas') void cargarCitas();
+    if (siguiente === 'catalogo' || siguiente === 'reservar') void cargarServicios();
   };
 
   const actualizarPrecioServicio = async (nombre: string, precio: number) => {
@@ -286,6 +296,36 @@ export default function App() {
       );
     } finally {
       setActualizandoPrecio('');
+    }
+  };
+
+  const actualizarDisponibilidadServicio = async (nombre: string, activo: boolean) => {
+    if (!tokenAdmin) {
+      Alert.alert('Sesión requerida', 'Inicia sesión como administrador para cambiar la disponibilidad.');
+      return;
+    }
+    solicitudPrecios.current++;
+    setActualizandoDisponibilidad(nombre);
+    try {
+      const respuesta = await fetch(
+        `${BASE_API_URL}/servicios/${encodeURIComponent(nombre)}/disponibilidad`,
+        {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${tokenAdmin}` },
+          body: JSON.stringify({ activo }),
+        },
+      );
+      const contenido = await respuesta.json().catch(() => null);
+      if (!respuesta.ok) {
+        throw crearErrorRespuesta(respuesta.status, contenido, 'No se pudo actualizar el tratamiento.');
+      }
+      solicitudPrecios.current++;
+      setServicios((actuales) =>
+        actuales.map((servicio) => servicio.nombre === nombre ? { ...servicio, activo } : servicio));
+    } catch (error) {
+      Alert.alert('No se pudo actualizar', mensajeErrorConexion(error));
+    } finally {
+      setActualizandoDisponibilidad('');
     }
   };
 
@@ -488,7 +528,7 @@ export default function App() {
     if (!/^\p{L}+(?: \p{L}+)*$/u.test(formulario.nombre.trim())) return 'El nombre solo puede contener letras y espacios.';
     if (!/^09\d{8}$/.test(formulario.telefono)) return 'El teléfono debe tener 10 dígitos y empezar con 09.';
     if (!formulario.servicio) return 'Por favor elige un tratamiento.';
-    if (!servicios.some((servicio) => servicio.nombre === formulario.servicio)) {
+    if (!servicios.some((servicio) => servicio.nombre === formulario.servicio && servicio.activo)) {
       return 'El tratamiento seleccionado ya no está disponible.';
     }
     if (!fechaDesdeTexto(formulario.fecha)) return 'Elige una fecha válida.';
@@ -543,6 +583,11 @@ export default function App() {
               ? 'Revisa el nuevo precio del tratamiento antes de volver a reservar.'
               : 'No se pudo cargar el nuevo precio. Intenta nuevamente cuando tengas conexión.',
           );
+          return;
+        }
+        if (respuesta.status === 400 && contenido?.codigo === 'SERVICIO_NO_ENCONTRADO') {
+          await cargarServicios();
+          Alert.alert('Tratamiento no disponible', 'El tratamiento seleccionado ya no está disponible. Elige otro.');
           return;
         }
         throw crearErrorRespuesta(
@@ -607,10 +652,20 @@ export default function App() {
             contentContainerStyle={styles.contenido}
             keyboardShouldPersistTaps="handled"
           >
+            {errorServicios ? (
+              <View style={styles.errorLista}>
+                <Text style={styles.errorTexto}>{errorServicios}</Text>
+                <Pressable accessibilityRole="button" style={styles.botonSecundario} onPress={() => void cargarServicios()}>
+                  <Text style={styles.botonSecundarioTexto}>Reintentar</Text>
+                </Pressable>
+              </View>
+            ) : servicios.length === 0 ? (
+              <Text style={styles.errorTexto}>Cargando tratamientos…</Text>
+            ) : null}
             {pestana === 'catalogo' ? (
               <CatalogoScreen
                 styles={styles}
-                servicios={servicios}
+                servicios={servicios.filter((servicio) => servicio.activo)}
                 onReservarPestana={() => abrirPestana('reservar')}
                 onReservarServicio={reservarServicio}
                 onAbrirEnlace={abrirEnlace}
@@ -631,7 +686,9 @@ export default function App() {
                 onAbrirWhatsApp={abrirWhatsAppCliente}
                 onEliminar={(cita) => void eliminarCita(cita)}
                 actualizandoPrecio={actualizandoPrecio}
+                actualizandoDisponibilidad={actualizandoDisponibilidad}
                 onActualizarPrecio={(nombre, precio) => void actualizarPrecioServicio(nombre, precio)}
+                onActualizarDisponibilidad={(nombre, activo) => void actualizarDisponibilidadServicio(nombre, activo)}
                 onCerrarSesion={cerrarSesion}
                 soloLectura={rolSesion === 'cliente'}
               />
@@ -643,7 +700,7 @@ export default function App() {
             ) : (
               <ReservarScreen
                 styles={styles}
-                servicios={servicios}
+                servicios={servicios.filter((servicio) => servicio.activo)}
                 formulario={formulario}
                 minimo={minimo}
                 guardando={guardando}

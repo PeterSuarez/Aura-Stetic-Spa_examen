@@ -28,8 +28,11 @@ export type Servicio = {
   categoria: 'Faciales' | 'Corporales' | 'Cejas y pestañas';
   descripcion: string;
   precio: number;
+  activo: boolean;
   imagen: number;
 };
+
+export type ServicioBase = Omit<Servicio, 'activo'>;
 
 export type Formulario = {
   nombre: string;

@@ -49,6 +49,11 @@ En la app móvil, el administrador puede editar los precios de tratamientos en l
 pantalla **Citas**. Los cambios se guardan en la base de datos y se reflejan en
 catálogo y reserva.
 
+En **Citas > Tratamientos**, el administrador puede habilitar o deshabilitar
+cada tratamiento. Los deshabilitados no aparecen en el catálogo ni en el
+selector de reservas de la app móvil y la API rechaza nuevas reservas para ellos.
+Las citas existentes no se modifican. El catálogo de la web sigue siendo estático.
+
 Cada reserva nueva guarda el precio vigente en el servidor al momento de
 crearla; los cambios posteriores no modifican ese importe. Las reservas
 anteriores a esta función no contienen un precio histórico y se muestran como

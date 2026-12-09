@@ -24,6 +24,8 @@ for (const nombreNotNull of [true, false]) {
         comprobante TEXT,
         estado TEXT NOT NULL DEFAULT 'pendiente'
       )`);
+      original.exec(`CREATE TABLE servicios (nombre TEXT PRIMARY KEY, precio REAL NOT NULL)`);
+      original.prepare('INSERT INTO servicios (nombre, precio) VALUES (?, ?)').run('Limpieza básica', 25);
       original.prepare(`INSERT INTO reservas
         (id, nombre, servicio, fecha, hora, comprobante)
         VALUES (?, ?, ?, ?, ?, ?)`)
@@ -32,6 +34,7 @@ for (const nombreNotNull of [true, false]) {
       original = undefined;
 
       db.iniciar(archivo);
+      assert.equal(db.listarServicios().find((servicio) => servicio.nombre === 'Limpieza básica').activo, true);
       const [reserva] = db.listar();
       assert.equal(reserva.comprobante, 'imagen-antigua');
       assert.equal(reserva.numeroComprobante, null);
@@ -48,11 +51,13 @@ for (const nombreNotNull of [true, false]) {
       assert.equal(db.listar()[1].numeroComprobante, '00123');
       assert.equal(db.listar()[1].precio, 25);
       db.actualizarPrecioServicio('Limpieza básica', 50);
+      db.actualizarDisponibilidadServicio('Limpieza básica', false);
       db.cerrar();
       db.iniciar(archivo);
       assert.equal(db.listar()[0].precio, null);
       assert.equal(db.listar()[1].precio, 25);
       assert.equal(db.listarServicios().find((servicio) => servicio.nombre === 'Limpieza básica').precio, 50);
+      assert.equal(db.listarServicios().find((servicio) => servicio.nombre === 'Limpieza básica').activo, false);
     } finally {
       if (original?.open) original.close();
       db.cerrar();

@@ -35,7 +35,9 @@ type Props = {
   onAbrirWhatsApp: (cita: Reserva) => void;
   onEliminar: (cita: Reserva) => void;
   actualizandoPrecio: string;
+  actualizandoDisponibilidad: string;
   onActualizarPrecio: (nombre: string, precio: number) => void;
+  onActualizarDisponibilidad: (nombre: string, activo: boolean) => void;
   onCerrarSesion: () => void;
   soloLectura: boolean;
 };
@@ -54,12 +56,14 @@ export function CitasScreen({
   onAbrirWhatsApp,
   onEliminar,
   actualizandoPrecio,
+  actualizandoDisponibilidad,
   onActualizarPrecio,
+  onActualizarDisponibilidad,
   onCerrarSesion,
   soloLectura,
 }: Props) {
   const [preciosEditables, setPreciosEditables] = useState<Record<string, string>>({});
-  const [apartadoAdmin, setApartadoAdmin] = useState<'citas' | 'precios'>('citas');
+  const [apartadoAdmin, setApartadoAdmin] = useState<'citas' | 'precios' | 'tratamientos'>('citas');
   const [cargandoPrecios, setCargandoPrecios] = useState(false);
   const [mensajePrecios, setMensajePrecios] = useState('');
 
@@ -69,7 +73,7 @@ export function CitasScreen({
     try {
       const actualizado = await onCargarPrecios();
       if (!actualizado) {
-        setMensajePrecios('No se pudieron actualizar los precios. Intenta de nuevo.');
+        setMensajePrecios('No se pudieron actualizar los tratamientos. Intenta de nuevo.');
         return;
       }
       setPreciosEditables((actuales) => Object.fromEntries(
@@ -78,7 +82,9 @@ export function CitasScreen({
           return !anterior || !/^\d+(\.\d{1,2})?$/.test(valor) || Number(valor) !== anterior.precio;
         }),
       ));
-      setMensajePrecios('Precios actualizados. Los cambios sin guardar se conservan.');
+      setMensajePrecios(apartadoAdmin === 'precios'
+        ? 'Precios actualizados. Los cambios sin guardar se conservan.'
+        : 'Disponibilidad actualizada.');
     } finally {
       setCargandoPrecios(false);
     }
@@ -108,14 +114,15 @@ export function CitasScreen({
           <View style={e.heroAcciones}>
             <Pressable
               accessibilityRole="button"
-              disabled={!soloLectura && apartadoAdmin === 'precios' && (cargandoPrecios || !!actualizandoPrecio)}
+              disabled={!soloLectura && apartadoAdmin !== 'citas'
+                && (cargandoPrecios || !!actualizandoPrecio || !!actualizandoDisponibilidad)}
               style={({ pressed }) => [e.heroBtn, pressed && e.presionado]}
               onPress={soloLectura || apartadoAdmin === 'citas'
                 ? onCargar
                 : () => void actualizarListaPrecios()}
             >
               <Text style={e.heroBtnTexto}>
-                {!soloLectura && apartadoAdmin === 'precios' && cargandoPrecios
+                {!soloLectura && apartadoAdmin !== 'citas' && cargandoPrecios
                   ? 'Actualizando…' : 'Actualizar'}
               </Text>
             </Pressable>
@@ -194,6 +201,22 @@ export function CitasScreen({
               Precios
             </Text>
           </Pressable>
+          <Pressable
+            accessibilityRole="button"
+            style={({ pressed }) => [
+              e.apartadoAdminBtn,
+              apartadoAdmin === 'tratamientos' && e.apartadoAdminBtnActivo,
+              pressed && e.presionado,
+            ]}
+            onPress={() => setApartadoAdmin('tratamientos')}
+          >
+            <Text style={[
+              e.apartadoAdminBtnTexto,
+              apartadoAdmin === 'tratamientos' && e.apartadoAdminBtnTextoActivo,
+            ]}>
+              Tratamientos
+            </Text>
+          </Pressable>
         </View>
       ) : null}
 
@@ -234,11 +257,11 @@ export function CitasScreen({
                 />
                 <Pressable
                   accessibilityRole="button"
-                  disabled={!cambioPendiente || cargandoPrecios || !!actualizandoPrecio}
+                  disabled={!cambioPendiente || cargandoPrecios || !!actualizandoPrecio || !!actualizandoDisponibilidad}
                   style={({ pressed }) => [
                     e.precioGuardarBtn,
-                    (!cambioPendiente || cargandoPrecios || !!actualizandoPrecio) && e.precioGuardarBtnDeshabilitado,
-                    pressed && cambioPendiente && !cargandoPrecios && !actualizandoPrecio && e.presionado,
+                    (!cambioPendiente || cargandoPrecios || !!actualizandoPrecio || !!actualizandoDisponibilidad) && e.precioGuardarBtnDeshabilitado,
+                    pressed && cambioPendiente && !cargandoPrecios && !actualizandoPrecio && !actualizandoDisponibilidad && e.presionado,
                   ]}
                   onPress={() => onActualizarPrecio(servicio.nombre, numero)}
                 >
@@ -249,6 +272,41 @@ export function CitasScreen({
               </View>
             );
           })}
+        </View>
+      ) : null}
+
+      {!soloLectura && apartadoAdmin === 'tratamientos' ? (
+        <View style={e.preciosPanel}>
+          <Text style={e.preciosTitulo}>Disponibilidad de tratamientos</Text>
+          <Text style={e.preciosSubtitulo}>
+            Los tratamientos deshabilitados no se pueden reservar. Las citas existentes se conservan.
+          </Text>
+          {mensajePrecios ? <Text style={e.preciosSubtitulo}>{mensajePrecios}</Text> : null}
+          {servicios.map((servicio) => (
+            <View key={servicio.nombre} style={e.precioFila}>
+              <View style={e.precioInfo}>
+                <Text style={e.precioNombre}>{servicio.nombre}</Text>
+                <Text style={e.precioActual}>{servicio.activo ? 'Habilitado' : 'Deshabilitado'}</Text>
+              </View>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={`${servicio.activo ? 'Deshabilitar' : 'Habilitar'} ${servicio.nombre}`}
+                disabled={cargandoPrecios || !!actualizandoPrecio || !!actualizandoDisponibilidad}
+                style={({ pressed }) => [
+                  e.precioGuardarBtn,
+                  (cargandoPrecios || !!actualizandoPrecio || !!actualizandoDisponibilidad)
+                    && e.precioGuardarBtnDeshabilitado,
+                  pressed && e.presionado,
+                ]}
+                onPress={() => onActualizarDisponibilidad(servicio.nombre, !servicio.activo)}
+              >
+                <Text style={e.precioGuardarTexto}>
+                  {actualizandoDisponibilidad === servicio.nombre
+                    ? 'Guardando…' : servicio.activo ? 'Deshabilitar' : 'Habilitar'}
+                </Text>
+              </Pressable>
+            </View>
+          ))}
         </View>
       ) : null}
 
@@ -283,7 +341,7 @@ export function CitasScreen({
       ) : null}
 
       {/* LISTA */}
-      {!soloLectura && apartadoAdmin === 'precios' ? null : cargandoCitas ? (
+      {!soloLectura && apartadoAdmin !== 'citas' ? null : cargandoCitas ? (
         <View style={e.estadoCaja}>
           <ActivityIndicator size="small" color="#8a5d50" />
           <Text style={e.estadoLista}>Cargando citas…</Text>
@@ -628,6 +686,7 @@ const e = StyleSheet.create({
   // Apartados admin
   apartadoAdminFila: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     gap: 8,
     marginBottom: 12,
   },

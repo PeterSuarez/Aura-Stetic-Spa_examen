@@ -58,6 +58,23 @@ app.put('/api/servicios/:nombre/precio', auth.exigirAdministrador, async (req, r
   }
 });
 
+app.put('/api/servicios/:nombre/disponibilidad', auth.exigirAdministrador, async (req, res) => {
+  const nombre = String(req.params.nombre ?? '').trim();
+  const activo = req.body?.activo;
+  if (!nombre || typeof activo !== 'boolean') {
+    return res.status(400).json({ errores: ['La disponibilidad no es válida.'] });
+  }
+  try {
+    if (!await db.actualizarDisponibilidadServicio(nombre, activo)) {
+      return res.status(404).json({ errores: ['Servicio no encontrado.'] });
+    }
+    return res.json({ servicio: { nombre, activo } });
+  } catch (error) {
+    console.error('Error al actualizar disponibilidad del servicio:', error);
+    return res.status(500).json({ errores: ['No se pudo actualizar la disponibilidad.'] });
+  }
+});
+
 app.get('/api/reservas/disponibilidad', async (req, res) => {
   const fecha = String(req.query.fecha ?? '').trim();
   if (!/^\d{4}-\d{2}-\d{2}$/.test(fecha)) {
@@ -124,7 +141,7 @@ app.post('/api/reservas', async (req, res) => {
       return res.status(409).json({ codigo: error.code, errores: [error.message] });
     }
     if (error.code === 'SERVICIO_NO_ENCONTRADO') {
-      return res.status(400).json({ errores: [error.message] });
+      return res.status(400).json({ codigo: error.code, errores: [error.message] });
     }
     console.error('Error al guardar reserva:', error);
     return res.status(500).json({ errores: ['No se pudo guardar la reserva.'] });

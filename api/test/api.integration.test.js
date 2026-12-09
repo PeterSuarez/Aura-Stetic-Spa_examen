@@ -161,6 +161,51 @@ test('rechaza reservar un tratamiento inexistente', async () => {
   assert.equal(respuesta.status, 400);
 });
 
+test('el administrador puede deshabilitar y habilitar tratamientos sin alterar citas existentes', async () => {
+  const nombre = 'Limpieza básica';
+  const ruta = `${urlServicios}/${encodeURIComponent(nombre)}/disponibilidad`;
+  const cambiar = (activo, autenticado = true) => fetch(ruta, {
+    method: 'PUT',
+    headers: {
+      'Content-Type': 'application/json',
+      ...(autenticado ? { Authorization: `Bearer ${token}` } : {}),
+    },
+    body: JSON.stringify({ activo }),
+  });
+  assert.equal((await cambiar(false, false)).status, 401);
+  assert.equal((await cambiar('false')).status, 400);
+  assert.equal((await cambiar(false)).status, 200);
+  let servicios = await (await fetch(urlServicios)).json();
+  assert.equal(servicios.find((servicio) => servicio.nombre === nombre).activo, false);
+  const existente = await (await fetch(url, { headers: { Authorization: `Bearer ${token}` } })).json();
+  assert.equal(existente.find((reserva) => reserva.id === idReserva).precio, 25);
+  const datos = {
+    nombre: 'Ana Pérez', telefono: '0991234567', servicio: nombre,
+    fecha: '2099-12-30', hora: '10:00', numeroComprobante: '123',
+    banco: 'Banco Pichincha', fechaDeposito: '2099-12-29',
+  };
+  const rechazada = await enviar(datos);
+  assert.equal(rechazada.status, 400);
+  assert.equal((await rechazada.json()).codigo, 'SERVICIO_NO_ENCONTRADO');
+  assert.equal((await cambiar(true)).status, 200);
+  servicios = await (await fetch(urlServicios)).json();
+  assert.equal(servicios.find((servicio) => servicio.nombre === nombre).activo, true);
+  const creada = await enviar(datos);
+  assert.equal(creada.status, 201);
+  assert.equal((await creada.json()).precio, 33);
+  const reservas = await (await fetch(url, { headers: { Authorization: `Bearer ${token}` } })).json();
+  const nueva = reservas.find((reserva) => reserva.fecha === datos.fecha && reserva.hora === datos.hora);
+  assert.equal((await fetch(`${url}/${nueva.id}`, {
+    method: 'DELETE', headers: { Authorization: `Bearer ${token}` },
+  })).status, 204);
+  const inexistente = await fetch(`${urlServicios}/Inexistente/disponibilidad`, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+    body: JSON.stringify({ activo: true }),
+  });
+  assert.equal(inexistente.status, 404);
+});
+
 test('las operaciones administrativas rechazan sesiones ausentes o inválidas', async () => {
   for (const [ruta, opciones] of [
     [url, {}],

@@ -86,9 +86,11 @@ async function iniciar(config = process.env.DATABASE_URL) {
   await pool.query(`
     CREATE TABLE IF NOT EXISTS servicios (
       nombre TEXT PRIMARY KEY,
-      precio NUMERIC(10, 2) NOT NULL CHECK (precio >= 0)
+      precio NUMERIC(10, 2) NOT NULL CHECK (precio >= 0),
+      activo BOOLEAN NOT NULL DEFAULT TRUE
     )
   `);
+  await pool.query('ALTER TABLE servicios ADD COLUMN IF NOT EXISTS activo BOOLEAN NOT NULL DEFAULT TRUE');
   for (const servicio of SERVICIOS_BASE) {
     await pool.query(
       'INSERT INTO servicios (nombre, precio) VALUES ($1, $2) ON CONFLICT (nombre) DO NOTHING',
@@ -150,10 +152,10 @@ async function agregar({ nombre, telefono, servicio, fecha, hora, notas, numeroC
     }
 
     const servicioActual = await cliente.query(
-      'SELECT precio::float8 AS precio FROM servicios WHERE nombre = $1 FOR SHARE',
+      'SELECT precio::float8 AS precio, activo FROM servicios WHERE nombre = $1 FOR SHARE',
       [servicio],
     );
-    if (!servicioActual.rowCount) {
+    if (!servicioActual.rowCount || !servicioActual.rows[0].activo) {
       const error = new Error('El tratamiento seleccionado no está disponible.');
       error.code = 'SERVICIO_NO_ENCONTRADO';
       throw error;
@@ -234,7 +236,7 @@ async function horariosOcupados(fecha) {
 
 async function listarServicios() {
   const resultado = await pool.query(`
-    SELECT nombre, precio::float8 AS precio
+    SELECT nombre, precio::float8 AS precio, activo
     FROM servicios
     ORDER BY nombre ASC
   `);
@@ -245,6 +247,14 @@ async function actualizarPrecioServicio(nombre, precio) {
   const resultado = await pool.query(
     'UPDATE servicios SET precio = $1 WHERE nombre = $2',
     [precio, nombre],
+  );
+  return resultado.rowCount;
+}
+
+async function actualizarDisponibilidadServicio(nombre, activo) {
+  const resultado = await pool.query(
+    'UPDATE servicios SET activo = $1 WHERE nombre = $2',
+    [activo, nombre],
   );
   return resultado.rowCount;
 }
@@ -261,4 +271,5 @@ module.exports = {
   horariosOcupados,
   listarServicios,
   actualizarPrecioServicio,
+  actualizarDisponibilidadServicio,
 };

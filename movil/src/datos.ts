@@ -1,6 +1,6 @@
-import type { EstadoReserva, Servicio } from './types';
+import type { EstadoReserva, ServicioBase } from './types';
 
-export const SERVICIOS: Servicio[] = [
+export const SERVICIOS: ServicioBase[] = [
   { nombre: 'Limpieza básica', categoria: 'Faciales', descripcion: 'Limpieza versátil para extraer impurezas y células muertas.', precio: 25, imagen: require('../assets/img/limpieza-basica.webp') },
   { nombre: 'Facial hidratante relax', categoria: 'Faciales', descripcion: 'Hidratación y relajación para tu piel, sin extracciones.', precio: 30, imagen: require('../assets/img/facial-hidratante-relax.webp') },
   { nombre: 'Facial renueva tu luminosidad', categoria: 'Faciales', descripcion: 'Renueva la luminosidad de la piel opaca.', precio: 30, imagen: require('../assets/img/facial-renueva-tu-luminosidad.webp') },

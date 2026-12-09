@@ -170,8 +170,12 @@ function crearTablaReservas() {
 function crearTablaPreciosServicios() {
   db.exec(`CREATE TABLE IF NOT EXISTS servicios (
     nombre TEXT PRIMARY KEY,
-    precio REAL NOT NULL CHECK (precio >= 0)
+    precio REAL NOT NULL CHECK (precio >= 0),
+    activo INTEGER NOT NULL DEFAULT 1 CHECK (activo IN (0, 1))
   )`);
+  if (!db.pragma('table_info(servicios)').some(({ name }) => name === 'activo')) {
+    db.exec('ALTER TABLE servicios ADD COLUMN activo INTEGER NOT NULL DEFAULT 1 CHECK (activo IN (0, 1))');
+  }
 }
 
 function sembrarPreciosServicios() {
@@ -206,8 +210,8 @@ const agregar = ({ nombre, telefono, servicio, fecha, hora, notas, numeroComprob
       throw error;
     }
 
-    const servicioActual = db.prepare('SELECT precio FROM servicios WHERE nombre = ?').get(servicio);
-    if (!servicioActual) {
+    const servicioActual = db.prepare('SELECT precio, activo FROM servicios WHERE nombre = ?').get(servicio);
+    if (!servicioActual || !servicioActual.activo) {
       const error = new Error('El tratamiento seleccionado no está disponible.');
       error.code = 'SERVICIO_NO_ENCONTRADO';
       throw error;
@@ -255,10 +259,14 @@ function cambiarEstado(id, estado) {
 }
 
 const listarServicios = () =>
-  db.prepare('SELECT nombre, precio FROM servicios ORDER BY nombre COLLATE NOCASE').all();
+  db.prepare('SELECT nombre, precio, activo FROM servicios ORDER BY nombre COLLATE NOCASE')
+    .all().map((servicio) => ({ ...servicio, activo: Boolean(servicio.activo) }));
 
 const actualizarPrecioServicio = (nombre, precio) =>
   db.prepare('UPDATE servicios SET precio = ? WHERE nombre = ?').run(precio, nombre).changes;
+
+const actualizarDisponibilidadServicio = (nombre, activo) =>
+  db.prepare('UPDATE servicios SET activo = ? WHERE nombre = ?').run(Number(activo), nombre).changes;
 
 module.exports = {
   ESTADOS,
@@ -272,4 +280,5 @@ module.exports = {
   horariosOcupados,
   listarServicios,
   actualizarPrecioServicio,
+  actualizarDisponibilidadServicio,
 };

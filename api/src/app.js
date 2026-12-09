@@ -20,6 +20,7 @@ app.post('/api/admin/sesion', auth.iniciarSesion);
 app.delete('/api/admin/sesion', auth.exigirAdministrador, auth.cerrarSesion);
 
 app.get('/api/servicios', async (_req, res) => {
+  res.set('Cache-Control', 'no-store');
   try {
     const servicios = await db.listarServicios();
     return res.json(servicios);

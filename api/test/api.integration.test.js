@@ -80,6 +80,7 @@ test('GET devuelve las reservas guardadas', async () => {
 test('GET /api/servicios devuelve el tarifario', async () => {
   const respuesta = await fetch(urlServicios);
   assert.equal(respuesta.status, 200);
+  assert.equal(respuesta.headers.get('cache-control'), 'no-store');
   const servicios = await respuesta.json();
   assert.ok(Array.isArray(servicios));
   assert.ok(servicios.length > 0);

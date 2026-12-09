@@ -95,6 +95,7 @@ export default function App() {
   const [tokenAdmin, setTokenAdmin] = useState('');
   const [servicios, setServicios] = useState<Servicio[]>(SERVICIOS_BASE);
   const [actualizandoPrecio, setActualizandoPrecio] = useState('');
+  const solicitudPrecios = useRef(0);
   const [formulario, setFormulario] = useState<Formulario>({
     nombre: '',
     telefono: '',
@@ -123,13 +124,16 @@ export default function App() {
   const minimo = fechaMinimaReserva();
 
   const cargarServicios = async () => {
+    const solicitud = ++solicitudPrecios.current;
     try {
       const respuesta = await fetch(`${BASE_API_URL}/servicios`);
       const contenido = await respuesta.json().catch(() => null);
       if (!respuesta.ok || !Array.isArray(contenido)) {
         throw new Error('No se pudieron cargar los precios.');
       }
-      setServicios(aplicarPreciosServicios(SERVICIOS_BASE, contenido));
+      const actualizados = aplicarPreciosServicios(SERVICIOS_BASE, contenido);
+      if (solicitud !== solicitudPrecios.current) return false;
+      setServicios(actualizados);
       return true;
     } catch (error) {
       console.error('Error al cargar precios:', error);
@@ -243,6 +247,7 @@ export default function App() {
       return;
     }
 
+    solicitudPrecios.current++;
     setActualizandoPrecio(nombre);
     try {
       const respuesta = await fetch(
@@ -264,6 +269,7 @@ export default function App() {
           'No se pudo actualizar el precio.',
         );
       }
+      solicitudPrecios.current++;
       setServicios((actuales) =>
         actuales.map((servicio) => (
           servicio.nombre === nombre ? { ...servicio, precio } : servicio
@@ -620,6 +626,7 @@ export default function App() {
                 errorCitas={errorCitas}
                 onFiltro={setFiltroEstado}
                 onCargar={() => void cargarCitas()}
+                onCargarPrecios={cargarServicios}
                 onCambiarEstado={(cita, estado) => void cambiarEstadoCita(cita, estado)}
                 onAbrirWhatsApp={abrirWhatsAppCliente}
                 onEliminar={(cita) => void eliminarCita(cita)}

@@ -30,6 +30,7 @@ type Props = {
   errorCitas: string;
   onFiltro: (estado: EstadoReserva | 'todas') => void;
   onCargar: () => void;
+  onCargarPrecios: () => Promise<boolean>;
   onCambiarEstado: (cita: Reserva, estado: EstadoReserva) => void;
   onAbrirWhatsApp: (cita: Reserva) => void;
   onEliminar: (cita: Reserva) => void;
@@ -48,6 +49,7 @@ export function CitasScreen({
   errorCitas,
   onFiltro,
   onCargar,
+  onCargarPrecios,
   onCambiarEstado,
   onAbrirWhatsApp,
   onEliminar,
@@ -58,6 +60,29 @@ export function CitasScreen({
 }: Props) {
   const [preciosEditables, setPreciosEditables] = useState<Record<string, string>>({});
   const [apartadoAdmin, setApartadoAdmin] = useState<'citas' | 'precios'>('citas');
+  const [cargandoPrecios, setCargandoPrecios] = useState(false);
+  const [mensajePrecios, setMensajePrecios] = useState('');
+
+  const actualizarListaPrecios = async () => {
+    setCargandoPrecios(true);
+    setMensajePrecios('');
+    try {
+      const actualizado = await onCargarPrecios();
+      if (!actualizado) {
+        setMensajePrecios('No se pudieron actualizar los precios. Intenta de nuevo.');
+        return;
+      }
+      setPreciosEditables((actuales) => Object.fromEntries(
+        Object.entries(actuales).filter(([nombre, valor]) => {
+          const anterior = servicios.find((servicio) => servicio.nombre === nombre);
+          return !anterior || !/^\d+(\.\d{1,2})?$/.test(valor) || Number(valor) !== anterior.precio;
+        }),
+      ));
+      setMensajePrecios('Precios actualizados. Los cambios sin guardar se conservan.');
+    } finally {
+      setCargandoPrecios(false);
+    }
+  };
 
   const conteos: Record<EstadoReserva | 'todas', number> = {
     todas: citas.length,
@@ -83,10 +108,16 @@ export function CitasScreen({
           <View style={e.heroAcciones}>
             <Pressable
               accessibilityRole="button"
+              disabled={!soloLectura && apartadoAdmin === 'precios' && (cargandoPrecios || !!actualizandoPrecio)}
               style={({ pressed }) => [e.heroBtn, pressed && e.presionado]}
-              onPress={onCargar}
+              onPress={soloLectura || apartadoAdmin === 'citas'
+                ? onCargar
+                : () => void actualizarListaPrecios()}
             >
-              <Text style={e.heroBtnTexto}>Actualizar</Text>
+              <Text style={e.heroBtnTexto}>
+                {!soloLectura && apartadoAdmin === 'precios' && cargandoPrecios
+                  ? 'Actualizando…' : 'Actualizar'}
+              </Text>
             </Pressable>
             <Pressable
               accessibilityRole="button"
@@ -172,6 +203,7 @@ export function CitasScreen({
           <Text style={e.preciosSubtitulo}>
             Este apartado es exclusivo de administrador.
           </Text>
+          {mensajePrecios ? <Text style={e.preciosSubtitulo}>{mensajePrecios}</Text> : null}
 
           {servicios.map((servicio) => {
             const valor = preciosEditables[servicio.nombre] ?? String(servicio.precio);
@@ -190,6 +222,7 @@ export function CitasScreen({
 
                 <TextInput
                   value={valor}
+                  editable={!cargandoPrecios && !guardando}
                   onChangeText={(texto) => {
                     const limpio = texto.replace(',', '.').replace(/[^\d.]/g, '');
                     setPreciosEditables((actual) => ({ ...actual, [servicio.nombre]: limpio }));
@@ -201,11 +234,11 @@ export function CitasScreen({
                 />
                 <Pressable
                   accessibilityRole="button"
-                  disabled={!cambioPendiente || guardando}
+                  disabled={!cambioPendiente || cargandoPrecios || !!actualizandoPrecio}
                   style={({ pressed }) => [
                     e.precioGuardarBtn,
-                    (!cambioPendiente || guardando) && e.precioGuardarBtnDeshabilitado,
-                    pressed && cambioPendiente && !guardando && e.presionado,
+                    (!cambioPendiente || cargandoPrecios || !!actualizandoPrecio) && e.precioGuardarBtnDeshabilitado,
+                    pressed && cambioPendiente && !cargandoPrecios && !actualizandoPrecio && e.presionado,
                   ]}
                   onPress={() => onActualizarPrecio(servicio.nombre, numero)}
                 >

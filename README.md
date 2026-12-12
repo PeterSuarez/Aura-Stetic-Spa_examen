@@ -11,3 +11,5 @@ npx expo start -c o expo start
 # Para simular en la web
 npx expo start --web
 
+La app móvil usa la API pública por defecto, así que no necesita un archivo `.env` para ejecutarse. Para apuntar a otra API, copia `movil/.env.example` como `movil/.env` y cambia `EXPO_PUBLIC_API_URL`. El archivo `.env` está excluido de Git; no lo subas a GitHub.
+

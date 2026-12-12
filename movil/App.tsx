@@ -1,5 +1,4 @@
 import { StatusBar } from 'expo-status-bar';
-import Constants from 'expo-constants';
 import { useEffect, useMemo, useRef, useState, type ComponentProps, type Ref } from 'react';
 import {
   Alert,
@@ -41,13 +40,11 @@ import type {
 } from './src/types';
 
 const URL_CONFIGURADA = process.env.EXPO_PUBLIC_API_URL?.trim();
-const HOST_EXPO = Constants.expoConfig?.hostUri;
-const HOST_API = HOST_EXPO
-  ? new URL(`http://${HOST_EXPO}`).hostname
-  : 'localhost';
+const API_URL_PUBLICA =
+  'https://aura-stetic-spa-examen.onrender.com/api/reservas';
 const API_URL = URL_CONFIGURADA
   ? URL_CONFIGURADA.replace(/\/clientes\/?$/, '/reservas')
-  : `http://${Platform.OS === 'web' ? 'localhost' : HOST_API}:3000/api/reservas`;
+  : API_URL_PUBLICA;
 const BASE_API_URL = API_URL.replace(/\/reservas\/?$/, '');
 const ADMIN_URL = API_URL.replace(/\/reservas\/?$/, '/admin/sesion');
 

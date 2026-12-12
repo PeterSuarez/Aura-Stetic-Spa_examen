@@ -1,0 +1,439 @@
+<header>
+  <div class="nav-wrap">
+    <a href="#top" class="nav-logo">
+     <img src="../img/logo.webp" alt="Aura Stetic Spa">
+      <span>Aura <em style="font-style:italic;font-weight:400;">Stetic Spa</em></span>
+    </a>
+    <nav class="links" id="navLinks" aria-label="Navegación principal"
+         [class.is-open]="menuAbierto()" (click)="menuAbierto.set(false)"
+         (keydown.escape)="menuAbierto.set(false); menuToggle.focus()">
+      <a href="#faciales" data-nav="faciales">Faciales</a>
+      <a href="#corporales" data-nav="corporales">Corporales</a>
+      <a href="#extras" data-nav="extras">Cejas &amp; Pestañas</a>
+      <a href="#nosotros" data-nav="nosotros">Nosotros</a>
+      <a href="#contacto" data-nav="contacto">Contacto</a>
+    </nav>
+    <a href="/reservar" class="btn btn-gold nav-cta">Reservar cita</a>
+    <button #menuToggle class="menu-toggle" id="menuToggle" type="button"
+            aria-label="Menú" aria-controls="navLinks" [attr.aria-expanded]="menuAbierto()"
+            (click)="menuAbierto.set(!menuAbierto())">&#9776;</button>
+  </div>
+</header>
+
+<section class="hero" id="top">
+  <div class="hero-inner">
+    <div class="hero-text">
+     
+      <p class="script">Bienestar, equilibrio y belleza </p>
+      <h1>Redefine tu ritual de belleza</h1>
+      <p class="lead">En el corazón de Portoviejo, Aura Stetic Spa te invita a un espacio de calma donde la piel, el cuerpo y la mente se renuevan. Tratamientos faciales, corporales y de belleza con tecnología de vanguardia y un toque humano.</p>
+      <div class="hero-cta-row">
+        <a href="/reservar" class="btn btn-gold">Reservar mi cita</a>
+        <a href="#faciales" class="btn btn-outline-cream">Ver tratamientos</a>
+        <a href="/dashboard" class="btn btn-outline-cream">Dashboard</a>
+
+      </div>
+    </div>
+    <div class="hero-photo-wrap">
+      <img loading="eager" fetchpriority="high" decoding="async" src="../img/tratamiento-facial-en-aura-stetic-spa.webp" alt="Tratamiento facial en Aura Stetic Spa">
+    </div>
+  </div>
+</section>
+
+<section class="about" id="nosotros">
+  <div class="container">
+    <div class="eyebrow">Sobre nosotros</div>
+    <h2 class="section-title">Tu ritual de belleza mensual</h2>
+    <div class="about-grid">
+      <img loading="lazy" decoding="async" src="../img/ambiente-aura-stetic-spa.webp" alt="Ambiente Aura Stetic Spa">
+      <div class="about-text">
+        <h3>Una inversión en ti misma</h3>
+        <p>En Aura Stetic Spa combinamos técnicas manuales y tecnología estética avanzada —radiofrecuencia, dermapen, ultrasonido y termoterapia— para resultados visibles desde la primera sesión, siempre en un ambiente relajante pensado para desconectar.</p>
+        <p>Cada tratamiento se adapta a tu piel y a tus objetivos, con productos de calidad y protocolos profesionales.</p>
+        <div class="quote">"Realizarte tus tratamientos mensuales es una inversión a futuro."</div>
+        <div class="signature">
+          <strong>Sonia Manzo Medranda</strong>
+          Tecnóloga superior en estética integral
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="services-section" id="faciales">
+  <div class="container">
+    <div class="eyebrow">Tratamientos</div>
+    <h2 class="section-title">Faciales</h2>
+    <p class="section-intro">Limpiezas, hidratación profunda y protocolos avanzados con dermapen, radiofrecuencia y ultrasonido para una piel luminosa y saludable.</p>
+    <p class="price-note">Precios referenciales en USD; puedes editarlos según tus tarifas.</p>
+
+    <div class="service-banner service-banner--facial">
+      <img loading="lazy" decoding="async" src="../img/faciales-aura-stetic-spa.webp" alt="Faciales Aura Stetic Spa">
+      <div class="overlay"><span>Facial</span></div>
+    </div>
+
+
+    <div class="filter-tabs" data-target="faciales-grid">
+      <button class="tab is-active" data-filter="all" aria-pressed="true">Todos</button>
+      <button class="tab" data-filter="limpieza" aria-pressed="false">Limpieza</button>
+      <button class="tab" data-filter="firmeza" aria-pressed="false">Firmeza &amp; Anti-edad</button>
+      <button class="tab" data-filter="manchas" aria-pressed="false">Manchas</button>
+      <button class="tab" data-filter="premium" aria-pressed="false">Premium Dermapen</button>
+    </div>
+
+    <div class="grid" id="faciales-grid">
+
+      <div class="card" data-cat="limpieza">
+        <div class="img-wrap"><img loading="lazy" decoding="async" src="../img/limpieza-basica.webp" alt="Limpieza básica"></div>
+        <div class="card-body">
+          <h4>Limpieza básica</h4>
+          <p>Limpieza versátil para extraer pocas impurezas y células muertas.</p>
+          <div class="card-meta"><span class="time">1:30 h</span></div>
+        </div>
+      </div>
+
+      <div class="card" data-cat="limpieza">
+        <div class="img-wrap"><img loading="lazy" decoding="async" src="../img/facial-hidratante-relax.webp" alt="Facial hidratante relax"></div>
+        <div class="card-body">
+          <h4>Facial hidratante relax</h4>
+          <p>Facial hidratante para pieles que buscan hidratación y relajación. (Sin extracciones)</p>
+          <div class="card-meta"><span class="time">1:30 h</span></div>
+        </div>
+      </div>
+
+      <div class="card" data-cat="limpieza">
+        <div class="img-wrap"><img loading="lazy" decoding="async" src="../img/facial-renueva-tu-luminosidad.webp" alt="Facial renueva tu luminosidad"></div>
+        <div class="card-body">
+          <h4>Facial renueva tu luminosidad</h4>
+          <p>Para pieles opacas con vello facial que buscan luminosidad y eliminarlo de forma segura. (Sin extracción)</p>
+          <div class="card-meta"><span class="time">1:30 h</span></div>
+        </div>
+      </div>
+
+      <div class="card" data-cat="limpieza">
+        <div class="img-wrap"><img loading="lazy" decoding="async" src="../img/limpieza-profunda-hidratante.webp" alt="Limpieza profunda hidratante"></div>
+        <div class="card-body">
+          <h4>Limpieza profunda hidratante</h4>
+          <p>Ideal para quien busca eliminar impurezas profundas y a la vez hidratar la piel.</p>
+          <div class="card-meta"><span class="time">2 h</span></div>
+        </div>
+      </div>
+
+      <div class="card" data-cat="limpieza">
+        <div class="img-wrap"><img loading="lazy" decoding="async" src="../img/limpieza-profunda-detox.webp" alt="Limpieza profunda detox"></div>
+        <div class="card-body">
+          <h4>Limpieza profunda detox</h4>
+          <p>Elimina profundamente las impurezas y desintoxica la piel.</p>
+          <div class="card-meta"><span class="time">2 h</span></div>
+        </div>
+      </div>
+
+      <div class="card" data-cat="limpieza">
+        <div class="img-wrap"><img loading="lazy" decoding="async" src="../img/tratamiento-anti-acne.webp" alt="Tratamiento anti-acné"></div>
+        <div class="card-body">
+          <h4>Tratamiento anti-acné</h4>
+          <p>Limpieza profunda con tratamiento indicado para piel con acné.</p>
+          <div class="card-meta"><span class="time">2:30 h</span></div>
+        </div>
+      </div>
+
+      <div class="card" data-cat="manchas">
+        <div class="img-wrap"><img loading="lazy" decoding="async" src="../img/tratamiento-despigmentante.webp" alt="Tratamiento despigmentante"></div>
+        <div class="card-body">
+          <h4>Tratamiento despigmentante</h4>
+          <p>Para manchas de sol, pecas, manchas de acné e hiperpigmentaciones.</p>
+          <div class="card-meta"><span class="time">2 h</span></div>
+        </div>
+      </div>
+
+      <div class="card" data-cat="premium">
+        <div class="img-wrap"><img loading="lazy" decoding="async" src="../img/facial-corea-glow.webp" alt="Facial corea Glow"></div>
+        <div class="card-body">
+          <span class="badge">Dermapen</span>
+          <h4>Facial corea Glow</h4>
+          <p>Para las amantes de la piel Glow y Glass: regeneración celular y mejora de líneas finas.</p>
+          <div class="card-meta"><span class="time">2:30 h</span></div>
+        </div>
+      </div>
+
+      <div class="card" data-cat="premium">
+        <div class="img-wrap"><img loading="lazy" decoding="async" src="../img/facial-glass-skin-pdrn.webp" alt="Facial Glass skin PDRN"></div>
+        <div class="card-body">
+          <span class="badge">Dermapen · Premium</span>
+          <h4>Facial Glass skin PDRN</h4>
+          <p>Hidratación profunda, mejora la textura, reduce arrugas, cicatriza heridas y revitaliza la piel.</p>
+          <p class="gift">Incluye de regalo: Hidra lips</p>
+          <div class="card-meta"><span class="time">2:30 h</span></div>
+        </div>
+      </div>
+
+      <div class="card" data-cat="firmeza">
+        <div class="img-wrap"><img loading="lazy" decoding="async" src="../img/facial-lifting-con-radiofrecuencia.webp" alt="Facial lifting con radiofrecuencia"></div>
+        <div class="card-body">
+          <h4>Facial lifting con radiofrecuencia</h4>
+          <p>Reafirma la piel, reduce líneas de expresión y arrugas, estimula la producción de colágeno.</p>
+          <div class="card-meta"><span class="time">2 h</span></div>
+        </div>
+      </div>
+
+      <div class="card" data-cat="premium">
+        <div class="img-wrap"><img loading="lazy" decoding="async" src="../img/tratamiento-correctivo-de-textura-y-cica.webp" alt="Tratamiento correctivo de textura y cicatrices"></div>
+        <div class="card-body">
+          <span class="badge">Dermapen</span>
+          <h4>Corrección de textura y cicatrices</h4>
+          <p>Microcanales que estimulan la regeneración celular y el colágeno; mejora manchas, cicatrices de acné y textura irregular.</p>
+          <div class="card-meta"><span class="time">2 h</span></div>
+        </div>
+      </div>
+
+      <div class="card" data-cat="firmeza">
+        <div class="img-wrap"><img loading="lazy" decoding="async" src="../img/facial-glow-con-ultrasonido.webp" alt="Facial Glow con ultrasonido"></div>
+        <div class="card-body">
+          <h4>Facial Glow con ultrasonido</h4>
+          <p>Estimula el drenaje de líquidos, reduce la inflamación y potencia la absorción de activos hidratantes.</p>
+          <div class="card-meta"><span class="time">2 h</span></div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</section>
+
+<section class="services-section alt" id="corporales">
+  <div class="container">
+    <div class="eyebrow">Tratamientos</div>
+    <h2 class="section-title">Corporales</h2>
+    <p class="section-intro">Masajes, maderoterapia, drenaje linfático y protocolos reductores para liberar tensión, mejorar la circulación y moldear el cuerpo.</p>
+
+    <div class="service-banner service-banner--corporal">
+      <img loading="lazy" decoding="async" src="../img/tratamientos-corporales-aura-stetic-spa.webp" alt="Tratamientos corporales Aura Stetic Spa">
+      <div class="overlay"><span>Corporal</span></div>
+    </div>
+
+    <div class="filter-tabs" data-target="corporales-grid">
+      <button class="tab is-active" data-filter="all" aria-pressed="true">Todos</button>
+      <button class="tab" data-filter="masajes" aria-pressed="false">Masajes</button>
+      <button class="tab" data-filter="madera-drenaje" aria-pressed="false">Maderoterapia &amp; Drenaje</button>
+      <button class="tab" data-filter="piel" aria-pressed="false">Piel corporal</button>
+      <button class="tab" data-filter="reductores" aria-pressed="false">Reductores &amp; Moldeadores</button>
+    </div>
+
+    <div class="grid" id="corporales-grid">
+
+      <div class="card" data-cat="masajes">
+        <div class="img-wrap"><img loading="lazy" decoding="async" src="../img/masaje-relajante-cuerpo-completo.webp" alt="Masaje relajante cuerpo completo"></div>
+        <div class="card-body">
+          <h4>Masaje relajante cuerpo completo</h4>
+          <p>Reduce el estrés, alivia la tensión muscular y mejora la circulación. Ideal para el cansancio físico y mental del día a día.</p>
+          <div class="card-meta"><span class="time">45 min</span></div>
+        </div>
+      </div>
+
+      <div class="card" data-cat="masajes">
+        <div class="img-wrap"><img loading="lazy" decoding="async" src="../img/masaje-relajante-1-zona-localizada.webp" alt="Masaje relajante 1 zona localizada"></div>
+        <div class="card-body">
+          <h4>Masaje relajante · 1 zona localizada</h4>
+          <p>Libera la tensión acumulada, mejora la circulación y alivia molestias en áreas puntuales.</p>
+          <div class="card-meta"><span class="time">25 min</span></div>
+        </div>
+      </div>
+
+      <div class="card" data-cat="masajes">
+        <div class="img-wrap"><img loading="lazy" decoding="async" src="../img/masaje-relajante-con-acupuntura.webp" alt="Masaje relajante con acupuntura"></div>
+        <div class="card-body">
+          <h4>Masaje relajante con acupuntura</h4>
+          <p>Combina estimulación de puntos energéticos con técnicas suaves para reducir el estrés y equilibrar el cuerpo.</p>
+          <div class="card-meta"><span class="time">45 min</span></div>
+        </div>
+      </div>
+
+      <div class="card" data-cat="madera-drenaje">
+        <div class="img-wrap"><img loading="lazy" decoding="async" src="../img/maderoterapia.webp" alt="Maderoterapia"></div>
+        <div class="card-body">
+          <h4>Maderoterapia</h4>
+          <p>Mejora la circulación, reduce la celulitis, tonifica el cuerpo y ayuda a eliminar toxinas.</p>
+          <div class="card-meta"><span class="time">30 min</span></div>
+        </div>
+      </div>
+
+      <div class="card" data-cat="madera-drenaje">
+        <div class="img-wrap"><img loading="lazy" decoding="async" src="../img/drenaje-linfatico.webp" alt="Drenaje linfático"></div>
+        <div class="card-body">
+          <h4>Drenaje linfático</h4>
+          <p>Elimina toxinas, reduce la retención de líquidos y mejora la circulación. Favorece la relajación.</p>
+          <div class="card-meta"><span class="time">25 min</span></div>
+        </div>
+      </div>
+
+      <div class="card" data-cat="piel">
+        <div class="img-wrap"><img loading="lazy" decoding="async" src="../img/limpieza-profunda-de-espalda.webp" alt="Limpieza profunda de espalda"></div>
+        <div class="card-body">
+          <h4>Limpieza profunda de espalda</h4>
+          <p>Elimina impurezas, células muertas y exceso de grasa. Ayuda a prevenir y tratar el acné.</p>
+          <div class="card-meta"><span class="time">1:30 h</span></div>
+        </div>
+      </div>
+
+      <div class="card" data-cat="piel">
+        <div class="img-wrap"><img loading="lazy" decoding="async" src="../img/despigmentacion-quimica.webp" alt="Despigmentación química"></div>
+        <div class="card-body">
+          <h4>Despigmentación química</h4>
+          <p>Reduce manchas oscuras, hiperpigmentación e irregularidades causadas por el sol o cambios hormonales.</p>
+          <div class="card-meta"><span class="time">1:30 h</span></div>
+        </div>
+      </div>
+
+      <div class="card" data-cat="reductores">
+        <div class="img-wrap"><img loading="lazy" decoding="async" src="../img/drenaje-reductor-termico.webp" alt="Drenaje reductor térmico"></div>
+        <div class="card-body">
+          <span class="badge">Protocolo combinado</span>
+          <h4>Drenaje reductor térmico</h4>
+          <p>Ideal para desinflamar y activar la circulación. Incluye:</p>
+          <ul>
+            <li>Ultrasonido — 15 min</li>
+            <li>Maderoterapia — 15 min</li>
+            <li>Drenaje linfático — 10 min</li>
+            <li>Termoterapia — 15–20 min</li>
+          </ul>
+          <div class="card-meta"><span class="time">1 h</span></div>
+        </div>
+      </div>
+
+      <div class="card" data-cat="reductores">
+        <div class="img-wrap"><img loading="lazy" decoding="async" src="../img/moldeo-corporal-intensivo-con-termoterap.webp" alt="Moldeo corporal intensivo con termoterapia"></div>
+        <div class="card-body">
+          <span class="badge">Protocolo combinado</span>
+          <h4>Moldeo corporal intensivo</h4>
+          <p>Mayor reducción de medidas y eliminación de grasa. Incluye:</p>
+          <ul>
+            <li>Cavitación — 15 min</li>
+            <li>Ultrasonido — 10 min</li>
+            <li>Maderoterapia — 20 min</li>
+            <li>Drenaje linfático — 10 min</li>
+            <li>Termoterapia — 20 min</li>
+          </ul>
+          <div class="card-meta"><span class="time">1:30 h</span></div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</section>
+
+<section class="services-section" id="extras">
+  <div class="container">
+    <div class="eyebrow">Extras</div>
+    <h2 class="section-title">Cejas &amp; Pestañas</h2>
+    <p class="section-intro">El toque final para tu mirada.</p>
+
+    <div class="service-banner service-banner--extras">
+      <img loading="lazy" decoding="async" src="../img/cejas-y-pestanas-aura-stetic-spa.webp" alt="Cejas y pestañas Aura Stetic Spa">
+      <div class="overlay"><span>Extras</span></div>
+    </div>
+
+    <div class="filter-tabs" data-target="extras-grid">
+      <button class="tab is-active" data-filter="all" aria-pressed="true">Todos</button>
+      <button class="tab" data-filter="cejas" aria-pressed="false">Cejas</button>
+      <button class="tab" data-filter="pestanas" aria-pressed="false">Pestañas</button>
+    </div>
+
+    <div class="grid-sm" id="extras-grid">
+      <div class="card-sm" data-cat="cejas">
+        <div class="img-wrap"><img loading="lazy" decoding="async" src="../img/cejas-laminadas.webp" alt="Cejas laminadas"></div>
+        <div class="card-sm-body"><h5>Cejas laminadas</h5></div>
+      </div>
+      <div class="card-sm" data-cat="cejas">
+        <div class="img-wrap"><img loading="lazy" decoding="async" src="../img/cejas-laminadas-2.webp" alt="Cejas henna"></div>
+        <div class="card-sm-body"><h5>Cejas henna</h5></div>
+      </div>
+      <div class="card-sm" data-cat="cejas">
+        <div class="img-wrap"><img loading="lazy" decoding="async" src="../img/cejas-henna.webp" alt="Laminado y henna"></div>
+        <div class="card-sm-body"><h5>Laminado / Henna</h5></div>
+      </div>
+      <div class="card-sm" data-cat="cejas">
+        <div class="img-wrap"><img loading="lazy" decoding="async" src="../img/laminado-y-henna.webp" alt="Micropigmentación cejas efecto polvo"></div>
+        <div class="card-sm-body"><h5>Micropigmentación efecto polvo</h5></div>
+      </div>
+      <div class="card-sm" data-cat="pestanas">
+        <div class="img-wrap"><img loading="lazy" decoding="async" src="../img/micropigmentacion-cejas-efecto-polvo.webp" alt="Lifting de pestañas"></div>
+        <div class="card-sm-body"><h5>Lifting de pestañas</h5></div>
+      </div>
+      <div class="card-sm" data-cat="pestanas">
+        <div class="img-wrap"><img loading="lazy" decoding="async" src="../img/lifting-de-pestanas.webp" alt="Lifting efecto rímel"></div>
+        <div class="card-sm-body"><h5>Lifting efecto rímel</h5></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="cta-strip">
+  <div class="eyebrow on-dark">Aura Stetic Spa</div>
+  <h3>Regálate un momento para ti</h3>
+  <p>Reserva tu cita por WhatsApp y déjanos guiarte hacia tu mejor versión.</p>
+  <a href="/reservar" class="btn btn-gold">Reservar mi cita</a>
+</div>
+
+<section class="contact" id="contacto">
+  <div class="container">
+    <div class="eyebrow">Visítanos</div>
+    <h2 class="section-title">Contacto &amp; Ubicación</h2>
+    <div class="contact-grid">
+      <div class="info-card">
+        <div class="info-row">
+          <div class="icon">&#128205;</div>
+          <div>
+            <h5>Dirección</h5>
+            <p>Portoviejo, Ciudadela El Maestro — Manabí, Ecuador</p>
+          </div>
+        </div>
+        <div class="info-row">
+          <div class="icon">&#128222;</div>
+          <div>
+            <h5>Agendar cita</h5>
+            <a href="/reservar">Reservar en línea</a>
+          </div>
+        </div>
+        <div class="info-row">
+          <div class="icon icon-ig"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.16c3.2 0 3.58.01 4.85.07 1.17.05 1.8.25 2.23.41.56.22.96.48 1.38.9.42.42.68.82.9 1.38.16.42.36 1.06.41 2.23.06 1.27.07 1.65.07 4.85s-.01 3.58-.07 4.85c-.05 1.17-.25 1.8-.41 2.23-.22.56-.48.96-.9 1.38-.42.42-.82.68-1.38.9-.42.16-1.06.36-2.23.41-1.27.06-1.65.07-4.85.07s-3.58-.01-4.85-.07c-1.17-.05-1.8-.25-2.23-.41-.56-.22-.96-.48-1.38-.9-.42-.42-.68-.82-.9-1.38-.16-.42-.36-1.06-.41-2.23C2.17 15.58 2.16 15.2 2.16 12s.01-3.58.07-4.85c.05-1.17.25-1.8.41-2.23.22-.56.48-.96.9-1.38.42-.42.82-.68 1.38-.9.42-.16 1.06-.36 2.23-.41C8.42 2.17 8.8 2.16 12 2.16M12 0C8.74 0 8.33.01 7.05.07 5.78.13 4.9.33 4.14.63c-.79.31-1.46.72-2.13 1.38C1.35 2.68.94 3.35.63 4.14.33 4.9.13 5.78.07 7.05.01 8.33 0 8.74 0 12s.01 3.67.07 4.95c.06 1.27.26 2.15.56 2.91.31.79.72 1.46 1.38 2.13.67.66 1.34 1.07 2.13 1.38.76.3 1.64.5 2.91.56C8.33 23.99 8.74 24 12 24s3.67-.01 4.95-.07c1.27-.06 2.15-.26 2.91-.56.79-.31 1.46-.72 2.13-1.38.66-.67 1.07-1.34 1.38-2.13.3-.76.5-1.64.56-2.91.06-1.28.07-1.69.07-4.95s-.01-3.67-.07-4.95c-.06-1.27-.26-2.15-.56-2.91-.31-.79-.72-1.46-1.38-2.13C21.32 1.35 20.65.94 19.86.63c-.76-.3-1.64-.5-2.91-.56C15.67.01 15.26 0 12 0z"/><path d="M12 5.84A6.16 6.16 0 1 0 18.16 12 6.16 6.16 0 0 0 12 5.84zM12 16a4 4 0 1 1 4-4 4 4 0 0 1-4 4z"/><circle cx="18.41" cy="5.59" r="1.44"/></svg></div>
+          <div>
+            <h5>Instagram</h5>
+            <a href="https://www.instagram.com/aura_stetic.spa?utm_source=qr" target="_blank" rel="noopener">@aura_stetic.spa</a>
+          </div>
+        </div>
+        <div class="info-row">
+          <div class="icon">&#128337;</div>
+          <div>
+            <h5>Horario de atención</h5>
+            <p>Escríbenos por WhatsApp para agendar tu cita</p>
+          </div>
+        </div>
+      </div>
+      <div class="map-frame">
+        <iframe src="https://www.google.com/maps?q=Ciudadela+El+Maestro,+Portoviejo,+Ecuador&output=embed" loading="lazy" referrerpolicy="no-referrer-when-downgrade" title="Ubicación Aura Stetic Spa"></iframe>
+      </div>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="footer-grid">
+    <div class="footer-logo">
+      <img loading="lazy" decoding="async" src="../img/logo.webp" alt="Aura Stetic Spa">
+      <span>Aura Stetic Spa</span>
+    </div>
+    <div class="footer-links">
+      <a href="#faciales">Faciales</a>
+      <a href="#corporales">Corporales</a>
+      <a href="#extras">Cejas &amp; Pestañas</a>
+      <a href="#contacto">Contacto</a>
+      <a class="footer-ig" href="https://www.instagram.com/aura_stetic.spa?utm_source=qr" target="_blank" rel="noopener" aria-label="Instagram de Aura Stetic Spa"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.16c3.2 0 3.58.01 4.85.07 1.17.05 1.8.25 2.23.41.56.22.96.48 1.38.9.42.42.68.82.9 1.38.16.42.36 1.06.41 2.23.06 1.27.07 1.65.07 4.85s-.01 3.58-.07 4.85c-.05 1.17-.25 1.8-.41 2.23-.22.56-.48.96-.9 1.38-.42.42-.82.68-1.38.9-.42.16-1.06.36-2.23.41-1.27.06-1.65.07-4.85.07s-3.58-.01-4.85-.07c-1.17-.05-1.8-.25-2.23-.41-.56-.22-.96-.48-1.38-.9-.42-.42-.68-.82-.9-1.38-.16-.42-.36-1.06-.41-2.23C2.17 15.58 2.16 15.2 2.16 12s.01-3.58.07-4.85c.05-1.17.25-1.8.41-2.23.22-.56.48-.96.9-1.38.42-.42.82-.68 1.38-.9.42-.16 1.06-.36 2.23-.41C8.42 2.17 8.8 2.16 12 2.16M12 0C8.74 0 8.33.01 7.05.07 5.78.13 4.9.33 4.14.63c-.79.31-1.46.72-2.13 1.38C1.35 2.68.94 3.35.63 4.14.33 4.9.13 5.78.07 7.05.01 8.33 0 8.74 0 12s.01 3.67.07 4.95c.06 1.27.26 2.15.56 2.91.31.79.72 1.46 1.38 2.13.67.66 1.34 1.07 2.13 1.38.76.3 1.64.5 2.91.56C8.33 23.99 8.74 24 12 24s3.67-.01 4.95-.07c1.27-.06 2.15-.26 2.91-.56.79-.31 1.46-.72 2.13-1.38.66-.67 1.07-1.34 1.38-2.13.3-.76.5-1.64.56-2.91.06-1.28.07-1.69.07-4.95s-.01-3.67-.07-4.95c-.06-1.27-.26-2.15-.56-2.91-.31-.79-.72-1.46-1.38-2.13C21.32 1.35 20.65.94 19.86.63c-.76-.3-1.64-.5-2.91-.56C15.67.01 15.26 0 12 0z"/><path d="M12 5.84A6.16 6.16 0 1 0 18.16 12 6.16 6.16 0 0 0 12 5.84zM12 16a4 4 0 1 1 4-4 4 4 0 0 1-4 4z"/><circle cx="18.41" cy="5.59" r="1.44"/></svg><span>@aura_stetic.spa</span></a>
+    </div>
+  </div>
+  <div class="footer-bottom">
+    © 2026 Aura Stetic Spa · Portoviejo, Ecuador · Sonia Manzo Medranda, Tecnóloga superior en estética integral
+  </div>
+</footer>
+
+<a class="whatsapp-float" href="https://wa.me/593999406511?text=Hola%20Aura%20Stetic%20Spa%2C%20quisiera%20reservar%20una%20cita" target="_blank" rel="noopener" aria-label="WhatsApp">
+  <svg viewBox="0 0 24 24" fill="#fff"><path d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.45 1.32 4.95L2 22l5.29-1.39c1.45.79 3.08 1.21 4.75 1.21h.01c5.46 0 9.91-4.45 9.91-9.91 0-2.65-1.03-5.14-2.9-7.01A9.827 9.827 0 0012.04 2zm5.8 14.05c-.24.68-1.4 1.32-1.94 1.4-.5.08-1.12.11-1.81-.11-.42-.13-.95-.31-1.64-.6-2.88-1.24-4.76-4.15-4.9-4.34-.14-.19-1.17-1.55-1.17-2.96 0-1.41.74-2.1 1-2.39.26-.28.58-.35.77-.35.2 0 .39 0 .56.01.18.01.42-.07.65.5.24.58.81 2 .88 2.15.07.15.12.32.02.51-.1.19-.15.31-.29.48-.15.17-.31.38-.44.51-.15.15-.3.31-.13.6.17.29.76 1.25 1.63 2.02 1.12 1 2.06 1.31 2.35 1.46.29.15.46.13.63-.05.17-.18.72-.84.92-1.13.19-.29.38-.24.64-.15.26.1 1.66.78 1.94.92.28.14.47.21.54.33.07.12.07.68-.17 1.36z"/></svg>
+</a>

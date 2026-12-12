@@ -1,0 +1,135 @@
+<header class="topbar">
+  <div class="barra container d-flex flex-column flex-sm-row justify-content-between align-items-center gap-3">
+    <a class="marca d-flex align-items-center gap-3 text-decoration-none" href="/">
+      <span class="marca-logo"><img src="../img/logo.webp" alt=""></span>
+      <span class="marca-texto">
+        <span class="marca-nombre">Aura Stetic Spa</span>
+        <span class="marca-tagline">Gestión de citas</span>
+      </span>
+    </a>
+
+    <nav class="nav-acciones d-flex flex-wrap justify-content-center gap-2" aria-label="Navegación de citas">
+      <button type="button" class="btn btn-catalogo" (click)="auth.cerrar()">Cerrar sesión</button>
+      <a class="btn btn-nueva d-inline-flex align-items-center gap-2" href="/reservar">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+        Nueva cita
+      </a>
+      <a class="btn btn-catalogo d-inline-flex align-items-center gap-2" href="/">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
+        Catálogo
+      </a>
+    </nav>
+  </div>
+</header>
+
+<main class="container flex-grow-1 py-4 pb-5">
+
+  <section class="cabecera">
+    @if (mensaje()) {
+      <div class="alerta-error" role="alert">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+        <span>{{ mensaje() }}</span>
+      </div>
+    }
+
+    <div class="filtros" role="group" aria-label="Filtrar citas por estado">
+      @for (op of opciones; track op.valor) {
+        <button
+          type="button"
+          class="filtro"
+          [attr.data-estado]="op.valor"
+          [class.activo]="filtro() === op.valor"
+          [attr.aria-pressed]="filtro() === op.valor"
+          (click)="filtro.set(op.valor)"
+        >
+          {{ op.etiqueta }}
+          <span class="filtro-n">{{ conteos()[op.valor] }}</span>
+        </button>
+      }
+    </div>
+  </section>
+
+  <section class="lista-citas" aria-label="Listado de citas">
+    @for (cita of citasFiltradas(); track cita.id) {
+      <article class="cita" [attr.data-estado]="cita.estado || 'pendiente'">
+
+        <div class="cita-fecha" [attr.aria-label]="cita.fecha || 'Sin fecha'">
+          <span class="fecha-dia">{{ diaDe(cita.fecha) }}</span>
+          <span class="fecha-mes">{{ mesDe(cita.fecha) }}</span>
+        </div>
+
+        <div class="cita-principal">
+          <h2 class="cita-servicio">{{ cita.servicio }}</h2>
+          <div class="cita-meta">
+            @if (cita.hora) {
+              <span class="meta-item">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+                {{ cita.hora }}
+              </span>
+            }
+            <span class="meta-item cita-num">Cita #{{ cita.id }}</span>
+          </div>
+        </div>
+
+        <div class="cita-acciones">
+          <select
+            class="estado-select"
+            [value]="cita.estado || 'pendiente'"
+            (change)="cambiarEstado(cita, $any($event.target).value)"
+            [attr.aria-label]="'Estado de la cita ' + cita.id"
+          >
+            @for (estado of estados; track estado) {
+              <option [value]="estado">{{ estado | titlecase }}</option>
+            }
+          </select>
+
+          <button
+            class="btn-eliminar"
+            type="button"
+            (click)="eliminar(cita)"
+            [attr.aria-label]="'Eliminar cita de ' + cita.nombre"
+            title="Eliminar cita"
+          >
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-2 14a2 2 0 0 1-2 2H9a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6"/></svg>
+          </button>
+        </div>
+
+        <div class="cita-cliente">
+          <span class="avatar" [attr.data-initials]="obtenerIniciales(cita.nombre)" aria-hidden="true"></span>
+          <div class="cliente-info">
+            <span class="cliente-nombre">{{ cita.nombre }}</span>
+            @if (cita.telefono) {
+              <a class="cliente-tel" [href]="'tel:' + cita.telefono">{{ cita.telefono }}</a>
+            }
+          </div>
+        </div>
+
+        <dl class="cita-pago">
+          <div>
+            <dt>Comprobante</dt>
+            <dd>{{ cita.numeroComprobante || '—' }}</dd>
+          </div>
+          <div>
+            <dt>Banco</dt>
+            <dd>{{ cita.banco || '—' }}</dd>
+          </div>
+        </dl>
+
+        @if (cita.notas) {
+          <p class="cita-nota">{{ cita.notas }}</p>
+        }
+      </article>
+    } @empty {
+      <div class="vacio">
+        @if (citas().length) {
+          <h2>Sin resultados</h2>
+          <p>No hay citas con ese estado. Prueba con otro filtro.</p>
+        } @else {
+          <h2>Aún no hay citas</h2>
+          <p>Las reservas que recibas aparecerán aquí.</p>
+          <a class="btn btn-nueva d-inline-flex align-items-center gap-2 mt-2" href="/reservar">Crear primera cita</a>
+        }
+      </div>
+    }
+  </section>
+</main>
